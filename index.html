@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <title>くうのおさんぽ</title>
@@ -44,14 +44,17 @@
       }
 
       * { box-sizing: border-box; }
-      html, body { height: 100%; }
+      html, body { height: 100%; touch-action: manipulation; }
       body {
         margin: 0;
         overflow: hidden;
         font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
         color: var(--ink);
         -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        overscroll-behavior: none;
       }
+      button { touch-action: manipulation; }
 
       /* ---------- scene ---------- */
       #scene {
@@ -565,6 +568,7 @@
         pointer-events: none;
         transition: opacity 0.5s ease;
         cursor: pointer;
+        touch-action: manipulation;
       }
       #album.open { opacity: 1; pointer-events: auto; }
       .album-layer {
@@ -769,6 +773,21 @@
 
     <script>
       (function () {
+        /* ---------- ダブルタップズーム防止（特に iOS Safari 向け） ---------- */
+        // ピンチ操作の開始を止める
+        document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+        document.addEventListener('gesturechange', function (e) { e.preventDefault(); }, { passive: false });
+        document.addEventListener('gestureend', function (e) { e.preventDefault(); }, { passive: false });
+        // 短い間隔での連続 touchend は2回目を止めてダブルタップズームを防ぐ。
+        // 歩く・撫でる・アルバム送りは pointerdown / pointermove で動くため、このガードでは止まらない
+        var lastTouchEnd = 0;
+        document.addEventListener('touchend', function (e) {
+          var now = Date.now();
+          if (now - lastTouchEnd <= 300) e.preventDefault();
+          lastTouchEnd = now;
+        }, { passive: false });
+        document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
+
         var scene = document.getElementById('scene');
         var kuu = document.getElementById('kuu');
         var kuuImg = document.getElementById('kuuImg');
