@@ -562,6 +562,25 @@
         filter: drop-shadow(0 6px 8px rgba(30, 22, 12, 0.3));
       }
 
+      /* ---------- 飛ぶリード（おさんぽボタンからくうの首元へ） ---------- */
+      #leashFly {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 52px;
+        margin: -26px 0 0 -26px;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 6;
+        will-change: transform, opacity;
+      }
+      #leashFly svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        filter: drop-shadow(0 6px 8px rgba(30, 22, 12, 0.3));
+      }
+
       /* ---------- 食べる・飲む動画カード（写真カードと同じ白い縁取り） ---------- */
       #movieCard {
         position: absolute;
@@ -863,15 +882,12 @@
           </svg>
           <span>ぺろぺろ</span>
         </button>
-        <button class="food-btn" id="walkBtn" type="button" aria-label="くうのおさんぽ動画を見る">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <g fill="#f6e3c8">
-              <ellipse cx="12" cy="15.5" rx="5.2" ry="4.2"/>
-              <ellipse cx="4.6" cy="10" rx="2" ry="2.7" transform="rotate(-18 4.6 10)"/>
-              <ellipse cx="8.6" cy="6.8" rx="2.1" ry="2.9" transform="rotate(-6 8.6 6.8)"/>
-              <ellipse cx="13" cy="6.2" rx="2.1" ry="2.9" transform="rotate(4 13 6.2)"/>
-              <ellipse cx="17.4" cy="7.6" rx="2" ry="2.8" transform="rotate(16 17.4 7.6)"/>
-            </g>
+        <button class="food-btn" id="walkBtn" type="button" aria-label="くうにリードを持っていく">
+          <svg viewBox="0 0 40 30" aria-hidden="true">
+            <circle cx="29.5" cy="6.8" r="4.8" fill="none" stroke="#e8836b" stroke-width="3.1"/>
+            <path d="M26.2 10.4 C20.5 15.2 14.5 18.2 8.8 21.4" fill="none" stroke="#e8836b" stroke-width="3.2" stroke-linecap="round"/>
+            <rect x="4.6" y="19.6" width="5.6" height="3.8" rx="1.7" transform="rotate(38 7.4 21.5)" fill="#dcdce1" stroke="rgba(93, 81, 72, 0.35)" stroke-width="0.8"/>
+            <circle cx="5.6" cy="25.8" r="2.2" fill="none" stroke="#dcdce1" stroke-width="1.7"/>
           </svg>
           <span>おさんぽ</span>
         </button>
@@ -904,6 +920,9 @@
 
       <!-- 届く器（普段は透明。配達アニメーションのときだけ現れる） -->
       <div id="delivery" aria-hidden="true"></div>
+
+      <!-- 飛ぶリード（普段は透明。おさんぽボタンを押したときだけ現れる） -->
+      <div id="leashFly" aria-hidden="true"></div>
 
       <!-- 食べる・飲む・ぺろぺろ・おさんぽ動画カード -->
       <div id="movieCard" aria-hidden="true">
@@ -1769,6 +1788,50 @@
             goIdle(1.4, 2.8);                // 元の行動へ戻る
           }, 820);
         }
+        /* ---------- リードがくうのところへ飛んでいく（おさんぽボタンを押したとき） ---------- */
+        var leashFly = document.getElementById('leashFly');
+        var leashFlying = false;
+        var LEASH_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="37" cy="9.5" r="6.6" fill="none" stroke="#d95f43" stroke-width="4.2"/><path d="M32.2 14.6 C24.5 22.4 16.5 27.4 9.4 32.2" fill="none" stroke="#d95f43" stroke-width="4.4" stroke-linecap="round"/><path d="M32.2 14.6 C24.5 22.4 16.5 27.4 9.4 32.2" fill="none" stroke="rgba(255,238,214,0.6)" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4.4"/><rect x="4.8" y="30" width="7" height="4.8" rx="2" transform="rotate(40 8.3 32.4)" fill="#dcdce1" stroke="rgba(93, 81, 72, 0.35)" stroke-width="0.9"/><circle cx="7.4" cy="39.4" r="3.1" fill="none" stroke="#dcdce1" stroke-width="2.1"/></svg>';
+        function flyLeash() {
+          if (leashFlying) return;
+          leashFlying = true;
+          var btn = document.getElementById('walkBtn');
+          var sr = scene.getBoundingClientRect();
+          var br = btn.getBoundingClientRect();
+          var fromX = br.left - sr.left + br.width / 2;
+          var fromY = br.top - sr.top + br.height / 2;
+          var kr = kuu.getBoundingClientRect();
+          // 届け先は首元：顔のある側（向きに合わせて左右を変える）の少し下
+          var headFrac = dir < 0 ? 0.27 : 0.73;
+          var toX = kr.left - sr.left + kr.width * headFrac;
+          var toY = kr.top - sr.top + kr.height * 0.36;
+          leashFly.innerHTML = LEASH_SVG;
+          leashFly.style.transition = 'none';
+          leashFly.style.opacity = '0';
+          leashFly.style.transform = 'translate(' + fromX + 'px,' + fromY + 'px) scale(0.8) rotate(-16deg)';
+          var start = null;
+          var DUR = 850;
+          function step(now) {
+            if (start === null) start = now;
+            var t = Math.min(1, (now - start) / DUR);
+            var e = 1 - Math.pow(1 - t, 2);
+            var cx = fromX + (toX - fromX) * e;
+            var cy = fromY + (toY - fromY) * e - Math.sin(t * Math.PI) * 52;
+            leashFly.style.opacity = t < 0.12 ? String(t / 0.12) : (t > 0.86 ? String(1 - (t - 0.86) / 0.14) : '1');
+            leashFly.style.transform = 'translate(' + cx + 'px,' + cy + 'px) scale(' + (0.8 + 0.28 * e) + ') rotate(' + (-16 + 26 * e) + 'deg)';
+            if (t < 1) { requestAnimationFrame(step); return; }
+            leashFly.style.opacity = '0';
+            leashFlying = false;
+            // 首元に届いた合図：キラキラと、止まっているときは嬉しい弾み
+            spawnSparklesIn(kuu.getBoundingClientRect(), scene.getBoundingClientRect(), 3);
+            if (state === 'idle' || state === 'front') {
+              kuu.classList.add('happy');
+              setTimeout(function () { kuu.classList.remove('happy'); }, 620);
+            }
+          }
+          requestAnimationFrame(step);
+        }
+
         // おさんぽボタン：まず行き先（屋上／公園）を選んでもらい、選んだ場所の動画を流す
         var walkChooser = document.getElementById('walkChooser');
         var walkChooserOpen = false;
@@ -1818,7 +1881,12 @@
         document.getElementById('lickBtn').addEventListener('pointerdown', function (e) { e.stopPropagation(); });
         document.getElementById('lickBtn').addEventListener('click', function () { deliver('lick'); });
         document.getElementById('walkBtn').addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-        document.getElementById('walkBtn').addEventListener('click', function () { toggleWalkChooser(); });
+        document.getElementById('walkBtn').addEventListener('click', function () {
+          var willOpen = !walkChooserOpen;
+          toggleWalkChooser();
+          // 行き先えらびが開いたときは、リードがくうの首元へ飛んでいく
+          if (willOpen && walkChooserOpen) flyLeash();
+        });
         document.getElementById('destRoof').addEventListener('pointerdown', function (e) { e.stopPropagation(); });
         document.getElementById('destRoof').addEventListener('click', function () { playWalk('roof'); });
         document.getElementById('destPark').addEventListener('pointerdown', function (e) { e.stopPropagation(); });
