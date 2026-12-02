@@ -631,7 +631,7 @@
         z-index: 4;
         cursor: pointer;
         touch-action: manipulation;
-        filter: drop-shadow(0 2px 3px rgba(60, 45, 25, 0.3));
+        filter: drop-shadow(0 3px 4px rgba(45, 28, 8, 0.45));
       }
       #poop svg { display: block; width: 100%; height: 100%; }
       #poop.pop { animation: poop-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 1; }
@@ -1798,14 +1798,14 @@
         var poopTimer = 16 + Math.random() * 18;   // 歩いている時間で数える、次のうんちまで
         var poopX = 0;               // うんちの中心 x（scene 内の px）
         var poopDepth = 0.9;         // うんちが出たときの奥行き
-        var POOP_SVG = '<svg viewBox="0 0 48 40" aria-hidden="true"><ellipse cx="24" cy="33" rx="14.5" ry="6.6" fill="#9c7248"/><ellipse cx="24" cy="26.5" rx="10.8" ry="6" fill="#a97c50"/><ellipse cx="24" cy="20" rx="7.2" ry="5.2" fill="#b8895c"/><path d="M24 16.5 C22.8 13.2 24.6 10.4 28 9.4 C27.4 12.6 26.6 14.8 24 16.5 Z" fill="#b8895c"/><ellipse cx="19" cy="24.5" rx="3.2" ry="1.7" fill="rgba(255,255,255,0.22)" transform="rotate(-14 19 24.5)"/></svg>';
-        var BAG_SVG = '<svg viewBox="0 0 44 46" aria-hidden="true"><path d="M22 13 C14.5 13 10 19.5 10 27.5 C10 37.5 15.2 42.5 22 42.5 C28.8 42.5 34 37.5 34 27.5 C34 19.5 29.5 13 22 13 Z" fill="rgba(236,243,249,0.88)" stroke="rgba(110,130,150,0.45)" stroke-width="1.2"/><path d="M16.5 13.5 L22 3.5 L27.5 13.5 C24.5 11.8 19.5 11.8 16.5 13.5 Z" fill="#d7e1ec" stroke="rgba(110,130,150,0.45)" stroke-width="1.2"/><ellipse cx="22" cy="33.5" rx="8.2" ry="5.6" fill="#a97c50"/><ellipse cx="22" cy="29.8" rx="5.4" ry="3.6" fill="#b8895c"/></svg>';
+        var POOP_SVG = '<svg viewBox="0 0 48 40" aria-hidden="true"><ellipse cx="24" cy="36.2" rx="16" ry="3.2" fill="rgba(42,27,10,0.30)"/><ellipse cx="24" cy="31.5" rx="15" ry="7.2" fill="#6d4420" stroke="#452a0e" stroke-width="1.6"/><ellipse cx="24" cy="25" rx="11.2" ry="6.2" fill="#7c4f24" stroke="#452a0e" stroke-width="1.4"/><ellipse cx="24" cy="18.8" rx="7.4" ry="5.4" fill="#8f5f2c" stroke="#452a0e" stroke-width="1.2"/><path d="M24 15.4 C22.8 12.1 24.6 9.3 28 8.3 C27.4 11.5 26.6 13.7 24 15.4 Z" fill="#8f5f2c" stroke="#452a0e" stroke-width="1.1"/><ellipse cx="19" cy="23" rx="3.4" ry="1.8" fill="rgba(255,238,205,0.38)" transform="rotate(-14 19 23)"/></svg>';
+        var BAG_SVG = '<svg viewBox="0 0 44 46" aria-hidden="true"><path d="M22 13 C14.5 13 10 19.5 10 27.5 C10 37.5 15.2 42.5 22 42.5 C28.8 42.5 34 37.5 34 27.5 C34 19.5 29.5 13 22 13 Z" fill="rgba(236,243,249,0.88)" stroke="rgba(110,130,150,0.45)" stroke-width="1.2"/><path d="M16.5 13.5 L22 3.5 L27.5 13.5 C24.5 11.8 19.5 11.8 16.5 13.5 Z" fill="#d7e1ec" stroke="rgba(110,130,150,0.45)" stroke-width="1.2"/><ellipse cx="22" cy="33.5" rx="8.2" ry="5.6" fill="#6d4420"/><ellipse cx="22" cy="29.8" rx="5.4" ry="3.6" fill="#7c4f24"/></svg>';
 
         function setHint(t) { hintEl.textContent = t; }
 
         // うんち（袋）の大きさと地面の位置を、奥行きから決める
         function layoutPoop() {
-          var w = lerp(24, 38, poopDepth) * (poopState === 'bagged' || poopState === 'flying' ? 1.12 : 1);
+          var w = lerp(42, 64, poopDepth) * (poopState === 'bagged' || poopState === 'flying' ? 1.12 : 1);
           var h = w * (poopState === 'ground' ? 0.82 : 1.02);
           var footY = lerp(DEPTH_TOP, DEPTH_BOTTOM, poopDepth) * stageH();
           poopEl.style.width = w + 'px';
@@ -1831,7 +1831,7 @@
         function spawnPoop() {
           poopDepth = depth;
           // おしりの後ろ（進行方向と反対側、体の輪郭の少し外）に落とす
-          poopX = Math.max(20, Math.min(stageW() - 20, x - dir * kuu.offsetWidth * 0.54));
+          poopX = Math.max(38, Math.min(stageW() - 38, x - dir * kuu.offsetWidth * 0.54));
           poopEl.innerHTML = POOP_SVG;
           poopEl.classList.remove('bagged');
           poopState = 'ground';
@@ -2119,7 +2119,7 @@
           kuu.style.left = x + 'px';
           applyDepth();
           if (poopState === 'ground' || poopState === 'bagged') {
-            poopX = Math.max(20, Math.min(stageW() - 20, poopX));
+            poopX = Math.max(38, Math.min(stageW() - 38, poopX));
             layoutPoop();
           }
         });
