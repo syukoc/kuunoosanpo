@@ -1880,6 +1880,17 @@
         // 差し替えはしない。Web Audio は予備として残す。
         // あわせて、ユーザーの希望で「何も操作しなくても、ときどき自分で鳴く」ように
         // した：解錠後、起きている間だけ25〜55秒おきにランダムで鳴く（後述）。
+        // 【2026-12-09 声が5つに増えたら、なでた時だけ鳴らなくなった件】
+        // 声を3つから5つに増やしたところ、なでた時（顔アップ時）の声だけが
+        // 聞こえなくなった（吹き出しは出るのに声が出ない）。原因は下ごしらえの
+        // 後片付けの競合：iPhone ではメディアの事前読み込みが効かないため、
+        // 下ごしらえの play() の完了はデータ到着まで保留される。その保留中に
+        // 撫でる操作が進んで本番の鳴き声が同じ要素で鳴り始めても、後から届いた
+        // finish() が無条件に pause() してしまい、鳴き声が鳴った直後に消されて
+        // いた。声が増えて下ごしらえが重くなり、この時間差が広がって表に出た。
+        // 対策：下ごしらえごとに番号（_primeId）を持たせ、本番の鳴き声が要素を
+        // 使うたびに番号を進める。finish() は、自分の番号が最新でない要素
+        // （＝本番が割り込んだ要素）を止めない。
         var barkAudios = BARK_SRCS.map(function (src) {
           var a = new Audio();
           a.preload = 'auto';
@@ -1936,12 +1947,18 @@
             try {
               a.muted = false;
               a.volume = 0;                    // 聞こえないが「音の出る再生」として解錠される
+              var primeId = (a._primeId || 0) + 1;   // この下ごしらえの番号
+              a._primeId = primeId;
               var p = a.play();
               var finish = function (ok) {
                 a.volume = 0.9;                // 本番の音量に戻す
                 if (!ok) return;               // 失敗したら次のタップでやり直す
                 a._primed = true;
-                try { a.pause(); a.currentTime = 0; } catch (e) {}
+                // 本番の鳴き声が割り込んでいたら（番号が進んでいたら）止めない：
+                // 後から届いた後片付けの pause() で鳴き声を消さないため
+                if (a._primeId === primeId) {
+                  try { a.pause(); a.currentTime = 0; } catch (e) {}
+                }
                 if (!barkUnlocked) {
                   barkUnlocked = true;
                   scheduleIdleBark(true);      // 解錠できたら、自発的に鳴くタイマーも始める
@@ -1996,6 +2013,8 @@
             }
           }
           var a = barkAudios[i];
+          a._primeId = (a._primeId || 0) + 1;   // 本番が使う印：保留中の下ごしらえの
+                                                // finish() にこの要素を止めさせない
           try {
             a.muted = false;
             a.volume = 0.9;
