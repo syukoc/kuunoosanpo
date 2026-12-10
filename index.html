@@ -821,24 +821,23 @@
         cursor: pointer;
       }
 
-      /* ---------- うんち（おさんぽの途中で時々出る。タップで拾う） ---------- */
-      #poop {
+      /* ---------- うんち（おさんぽの途中で時々出る。タップで拾う。おまつりの間は複数出る） ---------- */
+      .poop-item {
         position: absolute;
-        display: none;
         z-index: 4;
         cursor: pointer;
         touch-action: manipulation;
         filter: drop-shadow(0 3px 4px rgba(45, 28, 8, 0.45));
       }
-      #poop svg { display: block; width: 100%; height: 100%; }
-      #poop.pop { animation: poop-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 1; }
+      .poop-item svg { display: block; width: 100%; height: 100%; }
+      .poop-item.pop { animation: poop-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 1; }
       @keyframes poop-pop {
         0%   { transform: scale(0.3); opacity: 0; }
         60%  { transform: scale(1.12); opacity: 1; }
         100% { transform: scale(1); opacity: 1; }
       }
       /* 袋に入れたあとは、ゴミ箱待ちでそっと揺れる */
-      #poop.bagged { animation: bag-bob 1.6s ease-in-out infinite; }
+      .poop-item.bagged { animation: bag-bob 1.6s ease-in-out infinite; }
       @keyframes bag-bob {
         0%, 100% { transform: translateY(0) rotate(-2deg); }
         50% { transform: translateY(-4px) rotate(2deg); }
@@ -904,7 +903,7 @@
         #yuuCard { transition-duration: 0.3s; }
         #kuu.petting .bob, #kuu.happy .bob { animation: none; }
         #walkChooser { transition-duration: 0.1s; }
-        #poop.pop, #poop.bagged, #kuu.squatting .bob,
+        .poop-item.pop, .poop-item.bagged, #kuu.squatting .bob,
         #trashBin.ready, #trashBin.toss .lid, #trashBin.shake { animation: none; }
         #familyView { transition-duration: 0.25s; }
         #familyImg { transition: none; }
@@ -933,8 +932,7 @@
 
       <div id="trail"></div>
 
-      <!-- うんち（出たときだけ現れる。タップで拾う） -->
-      <div id="poop" role="button" aria-label="うんちを拾う" aria-hidden="true"></div>
+      <!-- うんちは出たときに .poop-item として scene に追加される（タップで拾う） -->
 
       <!-- 記念日（誕生日1/27・命日11/29・毎月29日の月命日）だけ表示される小さな花束 -->
       <div id="memorial">
@@ -2775,36 +2773,56 @@
         familyCloseBtn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
         familyCloseBtn.addEventListener('click', function (e) { e.stopPropagation(); closeFamily(); });
 
-        /* ---------- うんち（おさんぽの途中で時々。拾ってゴミ箱へ） ---------- */
+        /* ---------- うんち（おさんぽの途中で時々。拾ってゴミ箱へ） ----------
+           普段は1個だけ。ときどき「うんちまつり」で、少し歩いてはしゃがんで、
+           4〜6秒ごとに6〜8個、場所と奥行きを変えながらどんどん出る。
+           地面には複数置けて、それぞれタップで拾い、ゴミ箱へ1つずつ捨てる */
         var hintEl = document.getElementById('hint');
         var DEFAULT_HINT = hintEl.textContent;
-        var poopEl = document.getElementById('poop');
         var trashBin = document.getElementById('trashBin');
-        var poopState = 'none';      // none | ground | bagged | flying
+        var poops = [];              // 地面・袋・飛行中のうんち { el, state: ground|bagged|flying, x, depth }
         var poopRewardCount = 0;     // ゴミ箱に捨てたうんちの数（このセッション内だけ。10個でごほうび動画）
         var hintResetTimer = null;
         var poopTimer = 16 + Math.random() * 18;   // 歩いている時間で数える、次のうんちまで
-        var poopX = 0;               // うんちの中心 x（scene 内の px）
-        var poopDepth = 0.9;         // うんちが出たときの奥行き
+        // うんちまつり：起きて遊んでいる時間で数えて、3〜5分に一度くらい
+        // （寝ている間・動画・顔・アルバム・家族写真の間は数えない）
+        var festivalTimer = 180 + Math.random() * 120;
+        var festivalActive = false;
+        var festivalLeft = 0;        // おまつりであと何個出すか
+        var festivalNext = 0;        // 次にしゃがむまでの秒数
+        var festivalBusy = false;    // しゃがみ中（タイマーを進めない）
+        var FESTIVAL_HINT = 'うんちまつり！拾ってゴミ箱へ入れてね';
         var POOP_SVG = '<svg viewBox="0 0 48 40" aria-hidden="true"><ellipse cx="24" cy="36.2" rx="16" ry="3.2" fill="rgba(42,27,10,0.30)"/><ellipse cx="24" cy="31.5" rx="15" ry="7.2" fill="#6d4420" stroke="#452a0e" stroke-width="1.6"/><ellipse cx="24" cy="25" rx="11.2" ry="6.2" fill="#7c4f24" stroke="#452a0e" stroke-width="1.4"/><ellipse cx="24" cy="18.8" rx="7.4" ry="5.4" fill="#8f5f2c" stroke="#452a0e" stroke-width="1.2"/><path d="M24 15.4 C22.8 12.1 24.6 9.3 28 8.3 C27.4 11.5 26.6 13.7 24 15.4 Z" fill="#8f5f2c" stroke="#452a0e" stroke-width="1.1"/><ellipse cx="19" cy="23" rx="3.4" ry="1.8" fill="rgba(255,238,205,0.38)" transform="rotate(-14 19 23)"/></svg>';
         var BAG_SVG = '<svg viewBox="0 0 44 46" aria-hidden="true"><path d="M22 13 C14.5 13 10 19.5 10 27.5 C10 37.5 15.2 42.5 22 42.5 C28.8 42.5 34 37.5 34 27.5 C34 19.5 29.5 13 22 13 Z" fill="rgba(236,243,249,0.88)" stroke="rgba(110,130,150,0.45)" stroke-width="1.2"/><path d="M16.5 13.5 L22 3.5 L27.5 13.5 C24.5 11.8 19.5 11.8 16.5 13.5 Z" fill="#d7e1ec" stroke="rgba(110,130,150,0.45)" stroke-width="1.2"/><ellipse cx="22" cy="33.5" rx="8.2" ry="5.6" fill="#6d4420"/><ellipse cx="22" cy="29.8" rx="5.4" ry="3.6" fill="#7c4f24"/></svg>';
 
         function setHint(t) { hintEl.textContent = t; }
 
-        // うんち（袋）の大きさと地面の位置を、奥行きから決める
-        function layoutPoop() {
-          var w = lerp(42, 64, poopDepth) * (poopState === 'bagged' || poopState === 'flying' ? 1.12 : 1);
-          var h = w * (poopState === 'ground' ? 0.82 : 1.02);
-          var footY = lerp(DEPTH_TOP, DEPTH_BOTTOM, poopDepth) * stageH();
-          poopEl.style.width = w + 'px';
-          poopEl.style.height = h + 'px';
-          poopEl.style.left = (poopX - w / 2) + 'px';
-          poopEl.style.top = (footY - h + 5) + 'px';
+        function poopInState(s) {
+          for (var i = 0; i < poops.length; i++) if (poops[i].state === s) return poops[i];
+          return null;
+        }
+        // 今の状況に合ったヒントへ戻す（おまつり中はおまつりのヒント）
+        function resumeHint() {
+          if (festivalActive) setHint(FESTIVAL_HINT);
+          else if (poopInState('bagged')) setHint('拾えたよ。ゴミ箱をタップして捨ててね');
+          else if (poopInState('ground')) setHint('うんちが出たよ。タップで拾ってね');
+          else setHint(DEFAULT_HINT);
         }
 
-        // おさんぽの途中で立ち止まって、そっとしゃがむ
+        // うんち（袋）の大きさと地面の位置を、奥行きから決める
+        function layoutPoop(p) {
+          var w = lerp(42, 64, p.depth) * (p.state === 'bagged' || p.state === 'flying' ? 1.12 : 1);
+          var h = w * (p.state === 'ground' ? 0.82 : 1.02);
+          var footY = lerp(DEPTH_TOP, DEPTH_BOTTOM, p.depth) * stageH();
+          p.el.style.width = w + 'px';
+          p.el.style.height = h + 'px';
+          p.el.style.left = (p.x - w / 2) + 'px';
+          p.el.style.top = (footY - h + 5) + 'px';
+        }
+
+        // おさんぽの途中で立ち止まって、そっとしゃがむ（普段の1個）
         function doPoopBreak() {
-          if (poopState !== 'none' || faceActive || movieActive) { poopTimer = 6; return; }
+          if (poops.length || festivalActive || faceActive || movieActive) { poopTimer = 6; return; }
           setState('poop');
           setImg(standSrc(), false);
           kuu.classList.add('squatting');
@@ -2817,42 +2835,110 @@
         }
 
         function spawnPoop() {
-          poopDepth = depth;
-          // おしりの後ろ（進行方向と反対側、体の輪郭の少し外）に落とす
-          poopX = Math.max(38, Math.min(stageW() - 38, x - dir * kuu.offsetWidth * 0.54));
-          poopEl.innerHTML = POOP_SVG;
-          poopEl.classList.remove('bagged');
-          poopState = 'ground';
-          layoutPoop();
-          poopEl.style.display = 'block';
-          poopEl.setAttribute('aria-hidden', 'false');
-          poopEl.classList.remove('pop');
-          void poopEl.offsetWidth;
-          poopEl.classList.add('pop');
-          setHint('うんちが出たよ。タップで拾ってね');
+          var el = document.createElement('div');
+          el.className = 'poop-item';
+          el.setAttribute('role', 'button');
+          el.setAttribute('aria-label', 'うんちを拾う');
+          el.innerHTML = POOP_SVG;
+          var p = {
+            el: el,
+            state: 'ground',
+            // おしりの後ろ（進行方向と反対側、体の輪郭の少し外）に落とす
+            x: Math.max(38, Math.min(stageW() - 38, x - dir * kuu.offsetWidth * 0.54)),
+            depth: depth
+          };
+          el.addEventListener('pointerdown', function (e) {
+            e.stopPropagation();
+            pickUpPoop(p);
+          });
+          poops.push(p);
+          scene.appendChild(el);
+          layoutPoop(p);
+          el.classList.add('pop');
+          if (!festivalActive) setHint('うんちが出たよ。タップで拾ってね');
         }
 
         // タップで拾う：袋に入れて、ゴミ箱待ちにする
-        function pickUpPoop() {
-          if (poopState !== 'ground') return;
-          poopState = 'bagged';
-          poopEl.innerHTML = BAG_SVG;
-          poopEl.classList.remove('pop');
-          layoutPoop();
-          poopEl.classList.add('bagged');
+        function pickUpPoop(p) {
+          if (p.state !== 'ground') return;
+          p.state = 'bagged';
+          p.el.innerHTML = BAG_SVG;
+          p.el.classList.remove('pop');
+          layoutPoop(p);
+          p.el.classList.add('bagged');
           var sr = scene.getBoundingClientRect();
-          spawnSparklesIn(poopEl.getBoundingClientRect(), sr, 3);
+          spawnSparklesIn(p.el.getBoundingClientRect(), sr, 3);
           trashBin.classList.add('ready');
-          setHint('拾えたよ。ゴミ箱をタップして捨ててね');
+          if (!festivalActive) setHint('拾えたよ。ゴミ箱をタップして捨ててね');
         }
 
-        // 集まった数をヒントに短く出し、しばらくしたら元のヒントに戻す
+        /* ---------- うんちまつり（少し歩いてはしゃがんで、どんどん出す） ---------- */
+        function startFestival() {
+          festivalActive = true;
+          festivalLeft = 6 + Math.floor(Math.random() * 3);   // 6〜8個
+          setHint(FESTIVAL_HINT);
+          festivalWalk();
+        }
+        // 次の場所へ少しだけ歩く（向きと奥行きを変えて、置き場所を散らす）
+        function festivalWalk() {
+          var goDir = Math.random() < 0.5 ? -1 : 1;
+          if (x < stageW() * 0.3) goDir = 1;
+          else if (x > stageW() * 0.7) goDir = -1;
+          var toX = x + goDir * (100 + Math.random() * 120);
+          // 奥行きは今いる側と反対へ寄せて、手前と奥に散らばるようにする
+          var toD = depth > 0.55 ? depth - (0.25 + Math.random() * 0.3)
+                                 : depth + (0.25 + Math.random() * 0.3);
+          startWalk(toX, Math.max(0.05, Math.min(0.95, toD)), false);
+          // 歩く時間（3〜4.5秒）＋しゃがむ1.5秒で、4.5〜6秒ごとに1個
+          festivalNext = 3 + Math.random() * 1.5;
+        }
+        function festivalSquat() {
+          festivalBusy = true;
+          setState('poop');
+          setImg(standSrc(), false);
+          kuu.classList.add('squatting');
+          setTimeout(function () {
+            kuu.classList.remove('squatting');
+            festivalBusy = false;
+            // 途中で動画・顔・アルバム・家族写真が入っていたら、終わってからやり直す
+            if (state !== 'poop' || movieActive || faceActive || albumOpen || familyOpen) {
+              festivalNext = 1.2;
+              if (state === 'poop') goIdle(1, 2);
+              return;
+            }
+            spawnPoop();
+            festivalLeft--;
+            if (festivalLeft <= 0) endFestival();
+            else festivalWalk();
+          }, 1500);
+        }
+        function endFestival() {
+          festivalActive = false;
+          festivalTimer = 180 + Math.random() * 120;   // 次のおまつりは3〜5分後
+          poopTimer = 30 + Math.random() * 30;         // 普段のうんちもしばらく先
+          goIdle(2.2, 4);
+          resumeHint();
+        }
+        // tick から毎フレーム呼ぶ。寝ている間・演出の間は数えない
+        function updateFestival(dt) {
+          if (movieActive || faceActive || albumOpen || familyOpen || walkChooserOpen) return;
+          if (state === 'sleep' || state === 'face' || currentSceneId === 'bed') return;
+          if (!festivalActive) {
+            if (state === 'poop') return;   // 普段のしゃがみ中は数えない
+            festivalTimer -= dt;
+            if (festivalTimer <= 0) startFestival();
+            return;
+          }
+          if (festivalBusy) return;
+          festivalNext -= dt;
+          if (festivalNext <= 0) festivalSquat();
+        }
+
+        // 集まった数をヒントに短く出し、しばらくしたら状況に合ったヒントに戻す
         function showCountHint(t) {
           setHint(t);
           clearTimeout(hintResetTimer);
-          hintResetTimer = setTimeout(function () {
-            if (poopState === 'none') setHint(DEFAULT_HINT);
-          }, 4000);
+          hintResetTimer = setTimeout(resumeHint, 4000);
         }
 
         /* ---------- うんち10個のごほうび動画（桜／コスモスからランダム） ---------- */
@@ -2890,25 +2976,27 @@
           openMovieCard(rewardVideo);
         }
 
-        // 袋がゴミ箱へ弧を描いて飛び、ふたが跳ねて閉まる
+        // 袋がゴミ箱へ弧を描いて飛び、ふたが跳ねて閉まる（待っている袋は1つずつ）
         function tossBag() {
-          poopState = 'flying';
+          var p = poopInState('bagged');
+          if (!p || poopInState('flying')) return;
+          p.state = 'flying';
           // この回収で10個に届くなら、クリックの中でごほうび動画の再生を始めておく
           var willReward = (poopRewardCount + 1 >= 10);
           if (willReward) primeReward();
-          trashBin.classList.remove('ready');
-          poopEl.classList.remove('bagged', 'pop');
+          if (!poopInState('bagged')) trashBin.classList.remove('ready');
+          p.el.classList.remove('bagged', 'pop');
           var sr = scene.getBoundingClientRect();
-          var pr = poopEl.getBoundingClientRect();
+          var pr = p.el.getBoundingClientRect();
           var br = trashBin.getBoundingClientRect();
           var fromX = pr.left - sr.left + pr.width / 2;
           var fromY = pr.top - sr.top + pr.height / 2;
           var toX = br.left - sr.left + br.width / 2;
           var toY = br.top - sr.top + br.height * 0.32;
-          poopEl.style.left = '0px';
-          poopEl.style.top = '0px';
-          poopEl.style.margin = (-pr.height / 2) + 'px 0 0 ' + (-pr.width / 2) + 'px';
-          poopEl.style.transform = 'translate(' + fromX + 'px,' + fromY + 'px)';
+          p.el.style.left = '0px';
+          p.el.style.top = '0px';
+          p.el.style.margin = (-pr.height / 2) + 'px 0 0 ' + (-pr.width / 2) + 'px';
+          p.el.style.transform = 'translate(' + fromX + 'px,' + fromY + 'px)';
           var start = null;
           var DUR = 700;
           function step(now) {
@@ -2917,16 +3005,13 @@
             var e = 1 - Math.pow(1 - t, 2);
             var cx = fromX + (toX - fromX) * e;
             var cy = fromY + (toY - fromY) * e - Math.sin(t * Math.PI) * 54;
-            poopEl.style.opacity = t > 0.82 ? String(1 - (t - 0.82) / 0.18) : '1';
-            poopEl.style.transform = 'translate(' + cx + 'px,' + cy + 'px) scale(' + (1 - 0.68 * e) + ') rotate(' + (14 * e) + 'deg)';
+            p.el.style.opacity = t > 0.82 ? String(1 - (t - 0.82) / 0.18) : '1';
+            p.el.style.transform = 'translate(' + cx + 'px,' + cy + 'px) scale(' + (1 - 0.68 * e) + ') rotate(' + (14 * e) + 'deg)';
             if (t < 1) { requestAnimationFrame(step); return; }
-            poopEl.style.display = 'none';
-            poopEl.style.opacity = '';
-            poopEl.style.transform = '';
-            poopEl.style.margin = '';
-            poopEl.setAttribute('aria-hidden', 'true');
-            poopState = 'none';
-            poopTimer = 30 + Math.random() * 30;   // 次のうんちはしばらく先
+            p.el.remove();
+            poops.splice(poops.indexOf(p), 1);
+            if (!festivalActive) poopTimer = 30 + Math.random() * 30;   // 次のうんちはしばらく先
+            if (poopInState('bagged')) trashBin.classList.add('ready');
             trashBin.classList.add('toss');
             setTimeout(function () { trashBin.classList.remove('toss'); }, 680);
             spawnSparklesIn(br, sr, 4);
@@ -2937,6 +3022,8 @@
               poopRewardCount = 0;
               showCountHint('うんち 10こ あつまったよ。ごほうびの動画だよ');
               playReward();
+            } else if (festivalActive) {
+              showCountHint('うんちまつり！うんち ' + poopRewardCount + '/10こ あつまったよ');
             } else {
               showCountHint('うんち ' + poopRewardCount + '/10こ あつまったよ');
             }
@@ -2944,14 +3031,10 @@
           requestAnimationFrame(step);
         }
 
-        poopEl.addEventListener('pointerdown', function (e) {
-          e.stopPropagation();
-          pickUpPoop();
-        });
         trashBin.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
         trashBin.addEventListener('click', function () {
-          if (poopState === 'bagged') { tossBag(); return; }
-          if (poopState === 'ground') {
+          if (poopInState('bagged')) { tossBag(); return; }
+          if (poopInState('ground')) {
             // まだ拾っていない：少し揺れて知らせる
             trashBin.classList.remove('shake');
             void trashBin.offsetWidth;
@@ -2959,7 +3042,7 @@
             setTimeout(function () { trashBin.classList.remove('shake'); }, 500);
             return;
           }
-          if (poopState === 'none') {
+          if (!poops.length) {
             trashBin.classList.remove('toss');
             void trashBin.offsetWidth;
             trashBin.classList.add('toss');
@@ -2997,6 +3080,9 @@
               if (petalTimer <= 0) { petalBurst = 4.5 + Math.random() * 2; petalSpawn = 0; }
             }
           }
+
+          // うんちまつりのタイマー（アルバム・家族写真の間は上の早期リターンで止まる）
+          updateFestival(dt);
 
           // 表示用の奥行きをなめらかに追従させ、足元ラインと大きさへ反映
           renderDepth += (depth - renderDepth) * Math.min(1, dt * 5.5);
@@ -3057,7 +3143,8 @@
               }
             }
             // うんちタイマー：歩いている間だけ進み、切れたら途中で立ち止まる
-            if (poopState === 'none' && currentSceneId !== 'bed') {
+            // （地面に残っている間と、おまつりの間は数えない）
+            if (!poops.length && !festivalActive && currentSceneId !== 'bed') {
               poopTimer -= dt;
               if (poopTimer <= 0) doPoopBreak();
             }
@@ -3071,10 +3158,14 @@
               lookTimer = 1.4 + Math.random() * 2.4;
             }
             if (stateTimer <= 0) {
-              var r = Math.random();
-              if (r < 0.2) goSleep();
-              else if (r < 0.45) goFront();   // ときどき正面を向いてこちらを見る
-              else wander();
+              if (festivalActive) {
+                stateTimer = 1.2;   // おまつりの間は寝たりせず、次の場所へ歩くのを待つ
+              } else {
+                var r = Math.random();
+                if (r < 0.2) goSleep();
+                else if (r < 0.45) goFront();   // ときどき正面を向いてこちらを見る
+                else wander();
+              }
             }
           } else if (state === 'front') {
             stateTimer -= dt;
@@ -3166,9 +3257,11 @@
           targetX = clampX(targetX);
           kuu.style.left = x + 'px';
           applyDepth();
-          if (poopState === 'ground' || poopState === 'bagged') {
-            poopX = Math.max(38, Math.min(stageW() - 38, poopX));
-            layoutPoop();
+          for (var i = 0; i < poops.length; i++) {
+            if (poops[i].state === 'ground' || poops[i].state === 'bagged') {
+              poops[i].x = Math.max(38, Math.min(stageW() - 38, poops[i].x));
+              layoutPoop(poops[i]);
+            }
           }
         });
       })();
