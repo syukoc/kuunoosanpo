@@ -1628,6 +1628,8 @@
           else if (s === 'front') kuu.classList.add('front');
           else kuu.classList.add('idle');
           if (s !== 'walk' && s !== 'goto') { vel = 0; velD = 0; }
+          // 顔・動画の演出が入ったら、かけっこ後の帰還ランは取りやめる
+          if (s === 'face' && dashFinishing) { dashFinishing = false; speedMul = 1; }
         }
         // 寝姿は高さをそろえ、幅は選ばれた画像の縦横比から決める
         function applySleepSize() {
@@ -1635,10 +1637,17 @@
           kuu.style.width = (h * currentSleep.ratio) + 'px';
         }
 
-        function startWalk(toX, toDepth, isGoto) {
-          targetX = clampX(toX);
+        function startWalk(toX, toDepth, isGoto, offscreen) {
+          // offscreen はかけっこまつり専用：画面外まで走り抜ける（画面の端で止めない）
+          dashRun = !!offscreen;
+          dashWait = 0;
+          if (!offscreen) dashFinishing = false;   // 呼ばれたら、かけっこ後の帰還はやめる
+          targetX = offscreen ? toX : clampX(toX);
           targetDepth = clampDepth(toDepth);
-          if (Math.abs(targetX - x) < 8 && Math.abs(targetDepth - depth) < 0.02) { goIdle(1.4, 2.6); return; }
+          if (Math.abs(targetX - x) < 8 && Math.abs(targetDepth - depth) < 0.02) {
+            if (!activeFestival) speedMul = 1;
+            goIdle(1.4, 2.6); return;
+          }
           if (Math.abs(targetX - x) >= 8) dir = targetX >= x ? 1 : -1;
           // 歩き始めるたびにサイクルを選び直し、歩行中はそのまま使い続ける
           walkCycle = WALK_CYCLES[Math.floor(Math.random() * WALK_CYCLES.length)];
@@ -1713,6 +1722,7 @@
           if (Date.now() - lastInteract < YUU_IDLE_MS) return;
           if (state === 'sleep' || state === 'walk' || state === 'goto') return;
           if (movieActive || faceActive || albumOpen || familyOpen) return;
+          if (x < 0 || x > stageW()) return;   // かけっこで画面外にいる間は出さない
           yuuShownThisIdle = true;
           showYuuCard();
         }
@@ -2906,7 +2916,8 @@
 
         // おさんぽの途中で立ち止まって、そっとしゃがむ（普段の1個）
         function doPoopBreak() {
-          if (poops.length || festivalActive || faceActive || movieActive) { poopTimer = 6; return; }
+          // かけっこの帰還中や、画面外にいる間はしゃがまない（見えない所で出さない）
+          if (poops.length || festivalActive || faceActive || movieActive || dashFinishing || x < 0 || x > stageW()) { poopTimer = 6; return; }
           setState('poop');
           setImg(standSrc(), false);
           kuu.classList.add('squatting');
@@ -3126,17 +3137,53 @@
           }
         }
 
-        /* ---------- かけっこまつり（画面を何度も往復ダッシュ） ---------- */
-        function dashLeg() {
-          var m = kuuHalf() + 16;
-          var toX = x < stageW() / 2 ? stageW() - m : m;
-          // ときどき奥行きも変えて走る
-          var toD = Math.random() < 0.55 ? 0.12 + Math.random() * 0.8 : depth;
-          startWalk(toX, toD, false);
+        /* ---------- かけっこまつり（画面外まで走り抜けて、戻ってきたり反対側から出てきたり） ---------- */
+        var dashHeading = 1;        // 今の／次のパスの進行方向（1: 右へ, -1: 左へ）
+        var dashWait = 0;           // 画面外に着いてから次のパスへ出るまでの間
+        var dashRun = false;        // 画面外まで走る移動中（画面の端で止めない）
+        var dashFinishing = false;  // まつり終了後、画面内へ戻って正面を向く途中
+        var dashLastThrough = null; // 前回のパスの出方（true: 走り抜け, false: 折り返し）
+        var dashPatternStreak = 0;  // 同じ出方が続いた回数（3回は続けない）
+        function dashTrotCycle() {
           // かけっこは小走りのサイクルで（くんくん歩きのサイクルは使わない）
           walkCycle = WALK_CYCLES[[0, 2, 4][Math.floor(Math.random() * 3)]];
           WALK_FRAMES = walkCycle.frames;
           FRAME_STEP = walkCycle.step;
+        }
+        function dashLeg() {
+          var W = stageW();
+          if (x > -kuuHalf() && x < W + kuuHalf()) {
+            // 画面内からの一本目（途中で呼ばれて戻った後もここ）：端の外まで走り抜ける
+            dashHeading = x < W / 2 ? 1 : -1;   // 基本は遠い方の端へ
+            if (Math.random() < 0.25) dashHeading *= -1;   // ときどき近い方へ
+            var toD = Math.random() < 0.7 ? 0.1 + Math.random() * 0.82 : depth;
+            // 完全に画面外＋減速ぶんまで（手前に来て大きくなっても隠れる余裕を持たせる）
+            var out = kuuHalf() + 200 + Math.random() * 60;
+            startWalk(dashHeading > 0 ? W + out : -out, toD, false, true);
+          } else {
+            // 画面外から次のパスへ：折り返して出た側から戻るか、走り抜けて反対側から出るか
+            var through = Math.random() < 0.5;
+            if (through === dashLastThrough && dashPatternStreak >= 2) through = !through;
+            dashPatternStreak = through === dashLastThrough ? dashPatternStreak + 1 : 1;
+            dashLastThrough = through;
+            if (!through) dashHeading *= -1;   // 折り返し：出た側から戻ってくる
+            // 奥行きは見えない間に変えて、次のパスはその奥行きでまっすぐ走る
+            var nd = 0.1 + Math.random() * 0.82;
+            if (Math.abs(nd - depth) < 0.18) {
+              nd = depth < 0.5 ? Math.min(0.92, depth + 0.3 + Math.random() * 0.25)
+                               : Math.max(0.1, depth - 0.3 - Math.random() * 0.25);
+            }
+            depth = targetDepth = renderDepth = nd;
+            applyDepth();
+            var out2 = kuuHalf() + 140 + Math.random() * 50;
+            if (through) {
+              // 反対側の画面外へそっと移って、同じ向きのまま出てくる
+              x = dashHeading > 0 ? -out2 : W + out2;
+              kuu.style.left = x + 'px';
+            }
+            startWalk(dashHeading > 0 ? W + out2 : -out2, depth, false, true);
+          }
+          dashTrotCycle();
         }
         function spawnDust() {
           var d = document.createElement('span');
@@ -3151,7 +3198,10 @@
           setTimeout(function () { d.remove(); }, 750);
         }
         function updateDashFestival(dt) {
-          if (state === 'idle' || state === 'front') dashLeg();
+          if (state === 'idle' || state === 'front') {
+            if (dashWait > 0) dashWait -= dt;   // 画面外で折り返す間、少し待つ
+            else dashLeg();
+          }
           if (state === 'walk' || state === 'goto') {
             festivalFxTimer -= dt;
             if (festivalFxTimer <= 0) { spawnDust(); festivalFxTimer = 0.07; }
@@ -3285,6 +3335,9 @@
             for (var i = 0; i < 6; i++) spawnSoapBubble(true);
           } else if (kind === 'dash') {
             speedMul = 3.1;
+            dashLastThrough = null;
+            dashPatternStreak = 0;
+            dashWait = 0;
             dashLeg();
           } else if (kind === 'ball') {
             speedMul = 1.5;
@@ -3306,8 +3359,16 @@
             sceneTimer = 26 + Math.random() * 10;
           }
           if (kind === 'dash' && (state === 'walk' || state === 'idle' || state === 'front')) {
-            goFront();          // 走り終わってこちらを向く
-            playBarkSound();    // わん！
+            if (x > kuuHalf() * 0.95 && x < stageW() - kuuHalf() * 0.95) {
+              goFront();          // 走り終わってこちらを向く
+              playBarkSound();    // わん！
+            } else {
+              // 画面外（や端）で終わったら、画面内へ走って戻ってから正面を向く
+              dashFinishing = true;
+              speedMul = 2.4;
+              startWalk(stageW() * (0.38 + Math.random() * 0.24), 0.5 + Math.random() * 0.35, false, true);
+              dashTrotCycle();
+            }
           } else if (state === 'walk' || state === 'front') {
             goIdle(1.8, 3.4);
           }
@@ -3529,14 +3590,29 @@
               depth = targetDepth;
               vel = 0;
               velD = 0;
-              if (state === 'goto') goIdle(1.6, 3.2);
+              if (dashFinishing) {
+                // かけっこの後、画面内へ戻ってきた：正面を向いて、わん！
+                dashFinishing = false;
+                speedMul = 1;
+                goFront();
+                playBarkSound();
+              } else if (state === 'goto') goIdle(1.6, 3.2);
               else goIdle(2.2, 5);
+              if (!activeFestival) speedMul = 1;
+              // かけっこで画面外に着いたら、少し間を置いて次のパスへ
+              if (activeFestival === 'dash' && (x < -kuuHalf() || x > stageW() + kuuHalf())) {
+                dashWait = 0.1 + Math.random() * 0.35;
+              }
             } else {
+              var prevX = x;
               x += vel * dt;
               depth = clampDepth(depth + velD * dt);
               if ((vel > 0 && x > targetX) || (vel < 0 && x < targetX)) x = targetX;
               if ((velD > 0 && depth > targetDepth) || (velD < 0 && depth < targetDepth)) depth = targetDepth;
-              if (x <= kuuHalf() + 6 || x >= stageW() - kuuHalf() - 6) {
+              // 画面の端を越えようとしたら止める（かけっこの画面外ランと、
+              // 画面外から呼ばれて戻ってくる途中は止めない）
+              var edgeM = kuuHalf() + 6;
+              if (!dashRun && ((prevX > edgeM && x <= edgeM) || (prevX < stageW() - edgeM && x >= stageW() - edgeM))) {
                 x = clampX(x);
                 vel = 0;
                 if (distD <= 0.01) goIdle(1.4, 3);
