@@ -2070,6 +2070,7 @@
         /* ---------- 大きな顔の反応（撫でられたとき） ---------- */
         var faceActive = false;
         var faceStage = 0;          // ポップアップを撫でた段階（0〜3。3が最終段階）
+        var facePetCount = 0;       // 次の段階まであと何回撫でたか（3回で1段階進む）
         var faceBaseW = 0;          // ポップアップ表示時の幅（段階ごとの拡大の基準）
         var faceCloseTimer = null;  // 自動で閉じるタイマー（撫でるたびに張り直す）
         function spawnFaceHearts() {
@@ -2135,6 +2136,7 @@
             var targetW = Math.min(a.sr.width * 0.85, 560);
             faceBaseW = targetW;   // 段階ごとの拡大はこの幅を基準にする
             faceStage = 0;
+            facePetCount = 0;
             face.style.left = (a.sr.width / 2) + 'px';
             face.style.top = (a.sr.height * 0.46) + 'px';
             face.style.width = targetW + 'px';
@@ -2149,6 +2151,7 @@
         function endFace() {
           if (faceCloseTimer) { clearTimeout(faceCloseTimer); faceCloseTimer = null; }
           faceStage = 0;
+          facePetCount = 0;
           fpetTracking = false;
           var a = faceAnchor();
           face.style.left = a.cx + 'px';
@@ -2164,10 +2167,11 @@
         }
 
         /* ---------- 大きな顔ポップアップ自体を撫でる（段階で近づいてくる） ---------- */
-        // ポップアップの顔を撫でるたびに段階が進む：
+        // ポップアップの顔を3回撫でるごとに段階が進む（1〜2回目は顔も大きさもそのままで、
+        // ハートと喜びの弾みだけ出て、閉じるタイマーは延びる）：
         // 1段目…別の笑顔に替わって少し大きく／2段目…もっと大きく＋鳴き声／
         // 3段目（最終）…目を閉じた至福の顔でいちばん大きく、ハートのシャワーと鳴き声、少し長くいてくれる。
-        // 最終段階のあとも撫でると、至福の顔のままハートが増える（大きさはそのまま）
+        // 最終段階のあとは、撫でるたびに至福の顔のままハートが増える（大きさはそのまま）
         function faceHappyBounce() {
           face.classList.remove('face-happy');
           void face.offsetWidth;   // 連続で撫でても弾みを再生し直す
@@ -2177,6 +2181,21 @@
         function extendFaceTimer(ms) {
           if (faceCloseTimer) clearTimeout(faceCloseTimer);
           faceCloseTimer = setTimeout(endFace, ms);
+        }
+        // 撫でるたびに呼ばれる入口：3回撫でて初めて次の段階へ進む。
+        // 途中の1〜2回目は、今の顔と大きさのままハートと喜びの弾みだけ
+        function petFaceOnce() {
+          if (!faceActive) return;
+          if (faceStage >= 3) { advanceFaceStage(); return; }   // 最終段階は撫でるたびにハートが増える（従来どおり）
+          facePetCount++;
+          if (facePetCount < 3) {
+            spawnFaceHearts();
+            faceHappyBounce();
+            extendFaceTimer(3000);   // 撫でている間は閉じない
+            return;
+          }
+          facePetCount = 0;   // 次の段階に向けて数え直す
+          advanceFaceStage();
         }
         function advanceFaceStage() {
           if (!faceActive) return;
@@ -2257,10 +2276,10 @@
           fpetLastX = e.clientX;
           fpetLastY = e.clientY;
           if (fpetDist >= 80 || fpetReversals >= 2) {
-            fpetDist = 0;          // 次の段階へは、もう一度撫でる
+            fpetDist = 0;          // 次の1回分は、もう一度撫でる
             fpetReversals = 0;
             fpetDirX = 0;
-            advanceFaceStage();
+            petFaceOnce();
           }
         });
         window.addEventListener('pointerup', function () { fpetTracking = false; });
