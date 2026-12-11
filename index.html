@@ -315,6 +315,16 @@
         75%  { transform: translateY(-6px) rotate(-1.5deg); }
         100% { transform: translateY(0) rotate(0deg); }
       }
+      /* 雪まつりで、積もった雪を払う身震い（1回だけ） */
+      #kuu.shaking .bob { animation: shake-off 0.72s ease-in-out 1; }
+      @keyframes shake-off {
+        0%, 100% { transform: rotate(0deg) translateX(0); }
+        15% { transform: rotate(-4deg) translateX(-3px); }
+        32% { transform: rotate(4deg) translateX(3px); }
+        49% { transform: rotate(-3.4deg) translateX(-2.5px); }
+        66% { transform: rotate(3deg) translateX(2px); }
+        83% { transform: rotate(-1.6deg) translateX(-1px); }
+      }
 
       /* ---------- 大きな顔（撫でられたとき） ---------- */
       #face {
@@ -498,23 +508,33 @@
         60%  { transform: scale(1.05) rotate(24deg) translateY(-6px); opacity: 1; }
         100% { transform: scale(0.55) rotate(48deg) translateY(-16px); opacity: 0; }
       }
-      /* ときどき舞い落ちる花びら */
+      /* ときどき舞い落ちる桜の花びら（先端に切れ込みのある形。
+         左右に大きく揺れて、裏返りながらゆっくり落ちる。まっすぐ落ちない） */
       .petal {
         position: absolute;
         pointer-events: none;
         opacity: 0;
         animation-name: petal-fall;
-        animation-timing-function: linear;
+        animation-timing-function: ease-in-out;
         animation-fill-mode: forwards;
+        will-change: transform, opacity;
       }
-      .petal svg { display: block; width: 100%; height: 100%; fill: rgba(248, 183, 205, 0.88); }
+      .petal svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        filter: drop-shadow(0 1px 2px rgba(160, 80, 110, 0.35));
+      }
       @keyframes petal-fall {
-        0%   { transform: translate(0, -4vh) rotate(-14deg); opacity: 0; }
-        8%   { opacity: 0.95; }
-        25%  { transform: translate(22px, 24vh) rotate(18deg); }
-        50%  { transform: translate(-16px, 50vh) rotate(-20deg); }
-        75%  { transform: translate(18px, 76vh) rotate(16deg); }
-        100% { transform: translate(-6px, 104vh) rotate(-10deg); opacity: 0.85; }
+        0%   { transform: translate(0, -6vh) rotate(calc(var(--rot0, 0deg) - 16deg)) scaleX(1); opacity: 0; }
+        7%   { opacity: 0.96; }
+        15%  { transform: translate(var(--sway, 30px), 11vh) rotate(calc(var(--rot0, 0deg) + 26deg)) scaleX(0.42); }
+        30%  { transform: translate(calc(var(--sway, 30px) * -0.72), 27vh) rotate(calc(var(--rot0, 0deg) - 30deg)) scaleX(1); }
+        45%  { transform: translate(var(--sway, 30px), 43vh) rotate(calc(var(--rot0, 0deg) + 30deg)) scaleX(0.4); }
+        60%  { transform: translate(calc(var(--sway, 30px) * -0.8), 59vh) rotate(calc(var(--rot0, 0deg) - 26deg)) scaleX(0.96); }
+        75%  { transform: translate(calc(var(--sway, 30px) * 0.9), 74vh) rotate(calc(var(--rot0, 0deg) + 24deg)) scaleX(0.45); }
+        88%  { transform: translate(calc(var(--sway, 30px) * -0.45), 88vh) rotate(calc(var(--rot0, 0deg) - 16deg)) scaleX(1); opacity: 0.95; }
+        100% { transform: translate(calc(var(--sway, 30px) * 0.3), 106vh) rotate(calc(var(--rot0, 0deg) + 12deg)) scaleX(0.6); opacity: 0.9; }
       }
       /* 寝ているときの夢のシャボン玉 */
       .bubble {
@@ -890,7 +910,7 @@
         75% { transform: rotate(5deg); }
       }
 
-      /* ---------- おまつり（しゃぼん玉・ボール・かけっこの土煙） ---------- */
+      /* ---------- おまつり（しゃぼん玉・ボール・かけっこの土煙・いちょうの葉・雪） ---------- */
       #festivalLayer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 6; }
       .soap-bubble {
         position: absolute;
@@ -960,6 +980,31 @@
         0%   { transform: scale(0.5) translateY(0); opacity: 0.9; }
         100% { transform: scale(1.5) translateY(-12px); opacity: 0; }
       }
+      /* いちょうまつりの葉っぱ（扇形）と雪まつりの雪（丸い雪と結晶） */
+      .falling-leaf, .snow-flake, .snow-dot {
+        position: absolute;
+        left: 0;
+        top: 0;
+        pointer-events: none;
+        will-change: transform, opacity;
+      }
+      .falling-leaf svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        filter: drop-shadow(0 2px 3px rgba(120, 85, 10, 0.35));
+      }
+      .snow-flake svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        filter: drop-shadow(0 1px 2px rgba(90, 120, 160, 0.5));
+      }
+      .snow-dot {
+        border-radius: 50%;
+        background: radial-gradient(circle at 38% 34%, #ffffff 0%, rgba(255, 255, 255, 0.92) 55%, rgba(225, 238, 250, 0.75) 100%);
+        box-shadow: 0 0 7px rgba(255, 255, 255, 0.75), 0 1px 3px rgba(90, 120, 160, 0.35);
+      }
 
       @media (prefers-reduced-motion: reduce) {
         .cloud { animation-duration: 600s; }
@@ -972,7 +1017,7 @@
         #movieCard { transition-duration: 0.3s; }
         #movieCard.show .card-inner { animation: none; }
         #yuuCard { transition-duration: 0.3s; }
-        #kuu.petting .bob, #kuu.happy .bob { animation: none; }
+        #kuu.petting .bob, #kuu.happy .bob, #kuu.shaking .bob { animation: none; }
         #walkChooser { transition-duration: 0.1s; }
         .poop-item.pop, .poop-item.bagged, #kuu.squatting .bob,
         #trashBin.ready, #trashBin.toss .lid, #trashBin.shake { animation: none; }
@@ -1806,7 +1851,13 @@
         /* ---------- かわいいエフェクト ---------- */
         var PAW_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="15.5" rx="5.2" ry="4.2"/><ellipse cx="4.6" cy="10" rx="2" ry="2.7" transform="rotate(-18 4.6 10)"/><ellipse cx="8.6" cy="6.8" rx="2.1" ry="2.9" transform="rotate(-6 8.6 6.8)"/><ellipse cx="13" cy="6.2" rx="2.1" ry="2.9" transform="rotate(4 13 6.2)"/><ellipse cx="17.4" cy="7.6" rx="2" ry="2.8" transform="rotate(16 17.4 7.6)"/></svg>';
         var SPARKLE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1c.9 6.4 4 9.5 10.4 11C16 13.5 12.9 16.6 12 23c-.9-6.4-4-9.5-10.4-11C8 10.5 11.1 7.4 12 1z"/></svg>';
-        var PETAL_SVG = '<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 1c4.5 4.5 8 9.3 8 13.2 0 4.6-3.6 7.8-8 7.8s-8-3.2-8-7.8C2 10.3 5.5 5.5 10 1z"/></svg>';
+        // 桜の花びら：丸みのある花びらで、先端に小さな切れ込みがある形。
+        // 淡いピンクに濃いピンクの縁取りと筋を入れて、花びらと分かるようにする
+        var PETAL_SVG = '<svg viewBox="0 0 20 26" aria-hidden="true">'
+          + '<path d="M10 25.2C7.2 21.5 3.4 16.8 3 11.5 2.7 7.2 4.8 4 7.4 3.4 8.7 3.1 9.6 3.9 10.1 5 10.6 3.9 11.6 3.2 12.9 3.6 15.5 4.2 17.3 7.4 17 11.5 16.6 16.8 12.8 21.5 10 25.2Z" fill="#f9c3d7" stroke="#e07ba3" stroke-width="0.9"/>'
+          + '<path d="M10 22.6C8.1 19.6 5.6 16 5.3 12 5.1 8.7 6.4 6.2 8.1 5.7 9.1 5.4 9.8 6 10.1 7 10.5 6 11.2 5.5 12.2 5.8 13.9 6.3 15 8.9 14.8 12.1 14.5 16.1 12 19.7 10 22.6Z" fill="rgba(255, 238, 245, 0.8)"/>'
+          + '<g stroke="rgba(224, 123, 163, 0.55)" stroke-width="0.65" stroke-linecap="round" fill="none">'
+          + '<path d="M10 23.6L10.1 7.4"/><path d="M10 23.6C8.4 19.4 6.9 14.6 5.9 10"/><path d="M10 23.6C11.6 19.4 13 14.7 14 10.2"/></g></svg>';
         function flowerSvg(petal) {
           return '<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="' + petal + '"><circle cx="20" cy="9.5" r="6.6"/><circle cx="30" cy="16.8" r="6.6"/><circle cx="26.2" cy="28.6" r="6.6"/><circle cx="13.8" cy="28.6" r="6.6"/><circle cx="10" cy="16.8" r="6.6"/></g><circle cx="20" cy="20" r="4.8" fill="#ffd873"/></svg>';
         }
@@ -1865,15 +1916,19 @@
           var sr = scene.getBoundingClientRect();
           var p = document.createElement('span');
           p.className = 'petal';
-          var size = 11 + Math.random() * 8;
-          p.style.width = size + 'px';
-          p.style.height = (size * 1.2) + 'px';
+          var size = 16 + Math.random() * 11;   // 切れ込みが見える大きさに
+          p.style.width = (size * 20 / 26) + 'px';
+          p.style.height = size + 'px';
           p.style.left = (Math.random() * sr.width) + 'px';
-          p.style.top = '-30px';
-          p.style.animationDuration = (5.5 + Math.random() * 2.5) + 's';
+          p.style.top = '-34px';
+          // ゆっくり落ちて、左右の揺れ幅と向きは1枚ごとに変える
+          var dur = 7 + Math.random() * 4;
+          p.style.animationDuration = dur + 's';
+          p.style.setProperty('--sway', ((24 + Math.random() * 36) * (Math.random() < 0.5 ? -1 : 1)) + 'px');
+          p.style.setProperty('--rot0', (Math.random() * 100 - 50) + 'deg');
           p.innerHTML = PETAL_SVG;
           fx.appendChild(p);
-          setTimeout(function () { p.remove(); }, 8500);
+          setTimeout(function () { p.remove(); }, dur * 1000 + 500);
         }
 
         // 夢のシャボン玉：寝姿の頭のあたりから1〜2個ぷかぷか浮かぶ
@@ -2867,11 +2922,11 @@
         var hintResetTimer = null;
         var poopTimer = 16 + Math.random() * 18;   // 歩いている時間で数える、次のうんちまで
         // おまつり：起きて遊んでいる時間で数えて、3〜5分に一度くらい、
-        // 5つのおまつり（うんち・桜・しゃぼん玉・かけっこ・ボール）から
+        // 7つのおまつり（うんち・桜・しゃぼん玉・かけっこ・ボール・いちょう・雪）から
         // ランダムに1つ始まる（同じものは続けない）。
         // 寝ている間・動画・顔・アルバム・家族写真の間は数えない
         var festivalTimer = 180 + Math.random() * 120;
-        var activeFestival = null;   // null | poop | sakura | bubble | dash | ball
+        var activeFestival = null;   // null | poop | sakura | bubble | dash | ball | ginkgo | snow
         var lastFestival = null;     // 前回のおまつり（連続させない）
         var festivalTimeLeft = 0;    // うんち以外のおまつりの残り時間（32〜45秒）
         var speedMul = 1;            // かけっこ・ボールまつりの間だけ歩く速さが上がる
@@ -2884,7 +2939,9 @@
           sakura: '桜まつり！花びらの中でおさんぽだよ',
           bubble: 'しゃぼん玉まつり！タップで割れるよ',
           dash: 'かけっこまつり！元気に走り回るよ',
-          ball: 'ボールまつり！ボールを追いかけるよ'
+          ball: 'ボールまつり！ボールを追いかけるよ',
+          ginkgo: 'いちょうまつり！黄色い葉っぱが舞っているよ',
+          snow: '雪まつり！雪の中でおさんぽだよ'
         };
         var POOP_SVG = '<svg viewBox="0 0 48 40" aria-hidden="true"><ellipse cx="24" cy="36.2" rx="16" ry="3.2" fill="rgba(42,27,10,0.30)"/><ellipse cx="24" cy="31.5" rx="15" ry="7.2" fill="#6d4420" stroke="#452a0e" stroke-width="1.6"/><ellipse cx="24" cy="25" rx="11.2" ry="6.2" fill="#7c4f24" stroke="#452a0e" stroke-width="1.4"/><ellipse cx="24" cy="18.8" rx="7.4" ry="5.4" fill="#8f5f2c" stroke="#452a0e" stroke-width="1.2"/><path d="M24 15.4 C22.8 12.1 24.6 9.3 28 8.3 C27.4 11.5 26.6 13.7 24 15.4 Z" fill="#8f5f2c" stroke="#452a0e" stroke-width="1.1"/><ellipse cx="19" cy="23" rx="3.4" ry="1.8" fill="rgba(255,238,205,0.38)" transform="rotate(-14 19 23)"/></svg>';
         var BAG_SVG = '<svg viewBox="0 0 44 46" aria-hidden="true"><path d="M22 13 C14.5 13 10 19.5 10 27.5 C10 37.5 15.2 42.5 22 42.5 C28.8 42.5 34 37.5 34 27.5 C34 19.5 29.5 13 22 13 Z" fill="rgba(236,243,249,0.88)" stroke="rgba(110,130,150,0.45)" stroke-width="1.2"/><path d="M16.5 13.5 L22 3.5 L27.5 13.5 C24.5 11.8 19.5 11.8 16.5 13.5 Z" fill="#d7e1ec" stroke="rgba(110,130,150,0.45)" stroke-width="1.2"/><ellipse cx="22" cy="33.5" rx="8.2" ry="5.6" fill="#6d4420"/><ellipse cx="22" cy="29.8" rx="5.4" ry="3.6" fill="#7c4f24"/></svg>';
@@ -3064,6 +3121,139 @@
             festivalFxTimer = 2.4 + Math.random() * 2.2;
           }
           if (state === 'idle' && stateTimer > 1.8) stateTimer = 1.8;   // あまり止まらず歩く
+        }
+
+        /* ---------- いちょうまつり・雪まつり（舞い落ちる葉っぱと雪） ----------
+           どちらもコードで描いた粒を festivalLayer に降らせる。
+           いちょうの葉は扇形で、左右に大きく揺れて傾きながら落ちる。
+           雪は丸い雪と六角の結晶が混じって、ゆっくり漂いながら落ちる */
+        var falling = [];            // 降っている粒 { el, kind, x, y, vx, vy, w, h, ... }
+        var fallingSpawnTimer = 0;   // 次の粒を出すまでの秒数
+        var ginkgoHeartTimer = 0;    // いちょうの中でハートを出す間隔
+        var snowShakeTimer = 0;      // 雪を払う身震いの間隔
+        var GINKGO_COLORS = [
+          ['#f7d154', '#c98f16'], ['#f2c230', '#b97f10'], ['#f9dc6b', '#d9a521'],
+          ['#eeb63a', '#c07f14'], ['#f5cd4e', '#c98f16']
+        ];
+        // いちょうの葉：扇形で真ん中に切れ込み、軸から放射状の筋と短い柄
+        function ginkgoSvg() {
+          var c = GINKGO_COLORS[Math.floor(Math.random() * GINKGO_COLORS.length)];
+          return '<svg viewBox="0 0 36 30" aria-hidden="true">'
+            + '<path d="M18 24C12 23 4.5 20 2.6 14 1.2 9.5 3.4 4.6 8 3.4 12 2.5 16 3.4 18 6.2 20 3.4 24 2.5 28 3.4 32.6 4.6 34.8 9.5 33.4 14 31.5 20 24 23 18 24Z" fill="' + c[0] + '" stroke="' + c[1] + '" stroke-width="0.9"/>'
+            + '<g stroke="' + c[1] + '" stroke-width="0.7" stroke-linecap="round" opacity="0.55" fill="none">'
+            + '<path d="M18 23L4.5 11"/><path d="M18 23L7.5 6"/><path d="M18 23L12 4"/>'
+            + '<path d="M18 23L24 4"/><path d="M18 23L28.5 6"/><path d="M18 23L31.5 11"/></g>'
+            + '<path d="M18 23.6L18 29.2" stroke="' + c[1] + '" stroke-width="1.5" stroke-linecap="round"/></svg>';
+        }
+        // 雪の結晶：6本の腕に小さな枝
+        var SNOWFLAKE_SVG = (function () {
+          var arms = '';
+          for (var i = 0; i < 6; i++) {
+            arms += '<g transform="rotate(' + (i * 60) + ' 16 16)">'
+              + '<path d="M16 16L16 2.6M16 7.6L12.4 4.4M16 7.6L19.6 4.4M16 11.6L13.2 9M16 11.6L18.8 9"/></g>';
+          }
+          return '<svg viewBox="0 0 32 32" aria-hidden="true">'
+            + '<g stroke="rgba(255, 255, 255, 0.96)" stroke-width="1.7" stroke-linecap="round" fill="none">' + arms + '</g>'
+            + '<circle cx="16" cy="16" r="1.9" fill="rgba(255, 255, 255, 0.96)"/></svg>';
+        })();
+        function spawnFalling(kind, initial) {
+          if (falling.length >= 110) return;
+          var el = document.createElement('div');
+          var isFlake = kind === 'snow' && Math.random() < 0.28;   // 結晶は少なめに混ぜる
+          el.className = kind === 'ginkgo' ? 'falling-leaf' : (isFlake ? 'snow-flake' : 'snow-dot');
+          var w, h, vy;
+          if (kind === 'ginkgo') {
+            w = 24 + Math.random() * 15; h = w * 30 / 36; vy = 52 + Math.random() * 38;
+            el.innerHTML = ginkgoSvg();
+          } else if (isFlake) {
+            w = h = 15 + Math.random() * 11; vy = 28 + Math.random() * 22;
+            el.innerHTML = SNOWFLAKE_SVG;
+          } else {
+            w = h = 5 + Math.random() * 7; vy = 34 + Math.random() * 34;
+          }
+          el.style.width = w + 'px';
+          el.style.height = h + 'px';
+          var p = {
+            el: el, kind: kind, flake: isFlake, w: w, h: h,
+            x: Math.random() * stageW(),
+            // 最初の粒は画面の途中から、後は上から降ってくる
+            y: initial ? Math.random() * stageH() : -h - Math.random() * 30,
+            vx: (Math.random() * 12 - 6),
+            vy: vy,
+            // いちょうは大きく揺れて傾き、雪は小さく漂う
+            swayAmp: kind === 'ginkgo' ? 26 + Math.random() * 30 : 10 + Math.random() * 18,
+            swayFreq: kind === 'ginkgo' ? 1.5 + Math.random() * 0.9 : 0.7 + Math.random() * 0.7,
+            phase: Math.random() * Math.PI * 2,
+            baseRot: kind === 'ginkgo' ? Math.random() * 40 - 20 : Math.random() * 60,
+            rotAmp: 34 + Math.random() * 22,
+            rotSpeed: Math.random() * 24 - 12
+          };
+          falling.push(p);
+          festivalLayer.appendChild(el);
+          layoutFalling(p, stageH());
+        }
+        function layoutFalling(p, H) {
+          var t = festivalClock * p.swayFreq + p.phase;
+          var sway = Math.sin(t);
+          var rot, scaleX = 1;
+          if (p.kind === 'ginkgo') {
+            // 揺れに合わせて傾き、真ん中を横切るときは細く見える（裏返り）
+            rot = p.baseRot + sway * p.rotAmp;
+            scaleX = 1 - 0.42 * Math.abs(Math.cos(t));
+          } else {
+            rot = p.flake ? p.baseRot : 0;
+          }
+          p.el.style.transform = 'translate(' + (p.x + sway * p.swayAmp - p.w / 2) + 'px,' + (p.y - p.h / 2) + 'px)'
+            + ' rotate(' + rot + 'deg) scaleX(' + scaleX + ')';
+          // 上端と下端ではそっと薄くする
+          var fadeIn = Math.max(0, Math.min(1, (p.y + p.h) / 70));
+          var fadeOut = Math.max(0, Math.min(1, (H + p.h - p.y) / 60));
+          p.el.style.opacity = String(Math.min(fadeIn, fadeOut));
+        }
+        function updateFalling(dt, kind) {
+          fallingSpawnTimer -= dt;
+          if (fallingSpawnTimer <= 0) {
+            spawnFalling(kind, false);
+            fallingSpawnTimer = kind === 'ginkgo' ? 0.26 : 0.13;
+          }
+          var H = stageH();
+          for (var i = falling.length - 1; i >= 0; i--) {
+            var p = falling[i];
+            p.y += p.vy * dt;
+            p.x += p.vx * dt;
+            if (p.flake) p.baseRot += p.rotSpeed * dt;   // 結晶はゆっくり回る
+            if (p.y - p.h / 2 > H + 12) { p.el.remove(); falling.splice(i, 1); continue; }
+            layoutFalling(p, H);
+          }
+        }
+        function clearFalling() {
+          falling.forEach(function (p) { p.el.remove(); });
+          falling = [];
+        }
+        function updateGinkgoFestival(dt) {
+          updateFalling(dt, 'ginkgo');
+          ginkgoHeartTimer -= dt;
+          if (ginkgoHeartTimer <= 0) {
+            spawnHearts();   // 葉っぱの中で嬉しそうに
+            ginkgoHeartTimer = 2.8 + Math.random() * 2.4;
+          }
+          if (state === 'idle' && stateTimer > 1.4) stateTimer = 1.4;   // あまり止まらず小走りする
+        }
+        function updateSnowFestival(dt) {
+          updateFalling(dt, 'snow');
+          snowShakeTimer -= dt;
+          if (snowShakeTimer <= 0) {
+            snowShakeTimer = 6 + Math.random() * 5;
+            if (state === 'idle' || state === 'front' || state === 'walk') {
+              // 積もった雪をぶるっと払う
+              kuu.classList.remove('shaking');
+              void kuu.offsetWidth;
+              kuu.classList.add('shaking');
+              setTimeout(function () { kuu.classList.remove('shaking'); }, 760);
+              sparklesAt(x, lerp(DEPTH_TOP, DEPTH_BOTTOM, renderDepth) * stageH() - kuu.offsetHeight * 0.75, 4);
+            }
+          }
+          if (state === 'idle' && stateTimer > 1.8) stateTimer = 1.8;   // 雪の中を歩き回る
         }
 
         /* ---------- しゃぼん玉まつり（タップで割れる。くうも跳んで追う） ---------- */
@@ -3316,7 +3506,7 @@
 
         /* ---------- おまつりの開始と終了 ---------- */
         function startRandomFestival() {
-          var kinds = ['poop', 'sakura', 'bubble', 'dash', 'ball'].filter(function (k) {
+          var kinds = ['poop', 'sakura', 'bubble', 'dash', 'ball', 'ginkgo', 'snow'].filter(function (k) {
             return k !== lastFestival;   // 同じおまつりは続けない
           });
           var kind = kinds[Math.floor(Math.random() * kinds.length)];
@@ -3344,6 +3534,17 @@
             var n = 3 + Math.floor(Math.random() * 3);   // 3〜5個
             for (var j = 0; j < n; j++) spawnBall();
             chaseBall();
+          } else if (kind === 'ginkgo') {
+            speedMul = 1.4;   // 葉っぱの中で嬉しそうに小走りする
+            fallingSpawnTimer = 0;
+            ginkgoHeartTimer = 2 + Math.random() * 2;
+            for (var g = 0; g < 16; g++) spawnFalling('ginkgo', true);
+            if (state === 'idle' || state === 'front') wander();
+          } else if (kind === 'snow') {
+            fallingSpawnTimer = 0;
+            snowShakeTimer = 4 + Math.random() * 3;
+            for (var s = 0; s < 34; s++) spawnFalling('snow', true);
+            if (state === 'idle' || state === 'front') wander();
           }
         }
         function endTimedFestival() {
@@ -3354,6 +3555,7 @@
           speedMul = 1;
           clearBubbles();
           clearBalls();
+          clearFalling();
           if (kind === 'sakura') {
             showScene(SCENES[sceneIdx]);   // 普段の風景ローテーションへ戻る
             sceneTimer = 26 + Math.random() * 10;
@@ -3403,6 +3605,8 @@
           else if (activeFestival === 'bubble') updateBubbleFestival(dt);
           else if (activeFestival === 'dash') updateDashFestival(dt);
           else if (activeFestival === 'ball') updateBallFestival(dt);
+          else if (activeFestival === 'ginkgo') updateGinkgoFestival(dt);
+          else if (activeFestival === 'snow') updateSnowFestival(dt);
         }
 
         // 集まった数をヒントに短く出し、しばらくしたら状況に合ったヒントに戻す
@@ -3543,7 +3747,7 @@
           if (state !== 'sleep') {
             if (activeFestival === 'sakura') {
               petalSpawn -= dt;
-              if (petalSpawn <= 0) { spawnPetal(); petalSpawn = 0.12 + Math.random() * 0.1; }
+              if (petalSpawn <= 0) { spawnPetal(); petalSpawn = 0.15 + Math.random() * 0.12; }
             } else if (petalBurst > 0) {
               petalBurst -= dt;
               petalSpawn -= dt;
@@ -3650,8 +3854,9 @@
             if (stateTimer <= 0) {
               if (activeFestival === 'poop') {
                 stateTimer = 1.2;   // うんちまつりの間は寝たりせず、次の場所へ歩くのを待つ
-              } else if (activeFestival === 'sakura' || activeFestival === 'bubble') {
-                // 桜・しゃぼん玉まつりの間は寝ずに、のんびり歩き回る
+              } else if (activeFestival === 'sakura' || activeFestival === 'bubble' ||
+                         activeFestival === 'ginkgo' || activeFestival === 'snow') {
+                // 桜・しゃぼん玉・いちょう・雪まつりの間は寝ずに、のんびり歩き回る
                 if (Math.random() < 0.75) wander();
                 else stateTimer = 1.4 + Math.random() * 1.6;
               } else if (activeFestival === 'dash') {
