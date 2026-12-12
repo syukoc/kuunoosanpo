@@ -582,7 +582,7 @@
       }
       .top-btn:active { background: rgba(40, 32, 24, 0.52); }
 
-      /* ---------- ごはん・ミルク・ぺろぺろ・おさんぽボタン（左上、タイトルと重ならないよう少し下） ---------- */
+      /* ---------- ごはん・お水・ミルク・ぺろぺろ・おさんぽボタン（左上、タイトルと重ならないよう少し下） ---------- */
       #foodTray {
         position: absolute;
         top: calc(max(14px, env(safe-area-inset-top)) + 44px);
@@ -647,6 +647,209 @@
         -webkit-backdrop-filter: blur(6px);
       }
       .walk-dest:active { background: rgba(40, 32, 24, 0.62); }
+
+      /* スマホではボタンが5つ並ぶので少し小さくし、右上のボタンと重ならないよう下げる */
+      @media (max-width: 560px) {
+        #foodTray {
+          top: calc(max(14px, env(safe-area-inset-top)) + 84px);
+          gap: 6px;
+        }
+        .food-btn { width: 50px; height: 50px; font-size: 10px; }
+        .food-btn svg { width: 23px; }
+        #walkChooser { top: calc(max(14px, env(safe-area-inset-top)) + 142px); }
+      }
+      @media (max-width: 340px) {
+        .food-btn { width: 46px; height: 46px; }
+        #walkChooser { top: calc(max(14px, env(safe-area-inset-top)) + 138px); }
+      }
+
+      /* おねだり中は、押してほしいボタンがそっと光って知らせる */
+      .food-btn.requested, .walk-dest.requested {
+        border-color: rgba(255, 179, 200, 0.95);
+        animation: requested-pulse 1.4s ease-in-out infinite;
+      }
+      @keyframes requested-pulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(239, 143, 174, 0.55); }
+        55% { box-shadow: 0 0 0 9px rgba(239, 143, 174, 0); }
+      }
+
+      /* ---------- おねだりの吹き出し（くうの頭の上で、くうと一緒に動く） ---------- */
+      #requestBubble {
+        position: absolute;
+        left: 50%;
+        top: 140px;
+        transform: translate(-50%, -100%);
+        z-index: 8;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        width: max-content;
+        max-width: min(84vw, 350px);
+        padding: 10px 15px 11px;
+        background: rgba(255, 253, 248, 0.97);
+        color: #5d5148;
+        border: 2px solid rgba(239, 143, 174, 0.55);
+        border-radius: 18px;
+        box-shadow: 0 8px 22px rgba(60, 45, 25, 0.22);
+        font-size: 16.5px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        line-height: 1.35;
+        text-align: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+      }
+      #requestBubble::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        bottom: -9px;
+        width: 15px;
+        height: 15px;
+        background: rgba(255, 253, 248, 0.97);
+        border-right: 2px solid rgba(239, 143, 174, 0.55);
+        border-bottom: 2px solid rgba(239, 143, 174, 0.55);
+        border-radius: 0 0 4px 0;
+        transform: translateX(-50%) rotate(45deg);
+      }
+      #requestBubble.show {
+        opacity: 1;
+        animation: bubble-bob 2.2s ease-in-out infinite;
+      }
+      @keyframes bubble-bob {
+        0%, 100% { transform: translate(-50%, -100%); }
+        50% { transform: translate(-50%, calc(-100% - 5px)); }
+      }
+      /* 催促のときは、少しだけぷるぷるする */
+      #requestBubble.urgent {
+        border-color: rgba(239, 120, 160, 0.9);
+        animation: bubble-urge 0.45s ease-in-out 4;
+      }
+      #requestBubble.urgent::after { border-color: rgba(239, 120, 160, 0.9); }
+      @keyframes bubble-urge {
+        0%, 100% { transform: translate(-50%, -100%) rotate(0deg); }
+        25% { transform: translate(-50%, -100%) rotate(-1.6deg); }
+        75% { transform: translate(-50%, -100%) rotate(1.6deg); }
+      }
+      #requestBubble.thanks { background: rgba(255, 245, 248, 0.97); }
+      #requestBubble.thanks::after { background: rgba(255, 245, 248, 0.97); }
+      #requestBubble.sleepy {
+        background: rgba(238, 243, 251, 0.97);
+        border-color: rgba(140, 170, 215, 0.75);
+        color: #54627f;
+      }
+      #requestBubble.sleepy::after {
+        background: rgba(238, 243, 251, 0.97);
+        border-color: rgba(140, 170, 215, 0.75);
+      }
+      #requestIcon { flex: none; display: flex; }
+      #requestIcon svg { display: block; width: 23px; height: 23px; }
+      #requestText { min-width: 0; }
+
+      /* ---------- お水を飲む様子（動画の代わりにコードで描く） ---------- */
+      #waterCard {
+        position: absolute;
+        left: 50%;
+        top: 46%;
+        width: 60px;
+        transform: translate(-50%, -50%);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 7;
+        transition: left 0.8s cubic-bezier(0.22, 0.9, 0.3, 1), top 0.8s cubic-bezier(0.22, 0.9, 0.3, 1), width 0.8s cubic-bezier(0.22, 0.9, 0.3, 1), opacity 0.35s ease;
+        will-change: left, top, width, opacity;
+      }
+      .water-inner {
+        position: relative;
+        aspect-ratio: 1 / 1.02;
+      }
+      #waterFace {
+        position: absolute;
+        left: 50%;
+        top: -2%;
+        width: 92%;
+        height: auto;
+        transform: translateX(-50%);
+        filter: drop-shadow(0 18px 28px rgba(30, 22, 12, 0.28));
+        pointer-events: none;
+      }
+      #waterCard.show #waterFace { animation: water-dip 0.92s ease-in-out infinite; }
+      @keyframes water-dip {
+        0%, 100% { transform: translateX(-50%) translateY(0) rotate(-0.6deg); }
+        45%, 65% { transform: translateX(-50%) translateY(15px) rotate(0.6deg); }
+      }
+      /* ぺろぺろする舌：器の水面へ伸びては戻る */
+      .lap-tongue {
+        position: absolute;
+        left: 52%;
+        top: 63%;
+        width: 10.5%;
+        height: 21%;
+        z-index: 4;
+        border-radius: 999px;
+        background: linear-gradient(to bottom, #f49db8, #ee7fa3);
+        box-shadow: inset -3px 0 5px rgba(190, 70, 110, 0.35);
+        transform: translateX(-50%) scaleY(0.35);
+        transform-origin: 50% 0;
+        pointer-events: none;
+      }
+      .lap-tongue::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 8%;
+        bottom: 12%;
+        width: 2px;
+        border-radius: 999px;
+        background: rgba(190, 70, 110, 0.45);
+        transform: translateX(-50%);
+      }
+      #waterCard.show .lap-tongue { animation: lap-tongue 0.46s ease-in-out infinite alternate; }
+      @keyframes lap-tongue {
+        from { transform: translateX(-50%) scaleY(0.32) rotate(-3deg); }
+        to { transform: translateX(-50%) scaleY(1) rotate(3deg); }
+      }
+      .water-bowl {
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        width: 72%;
+        z-index: 3;
+        transform: translateX(-50%);
+        pointer-events: none;
+      }
+      .water-bowl svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        filter: drop-shadow(0 14px 18px rgba(30, 22, 12, 0.25));
+      }
+      .water-bowl .ripple {
+        transform-box: fill-box;
+        transform-origin: center;
+        opacity: 0;
+      }
+      #waterCard.show .water-bowl .ripple { animation: ripple-expand 1.38s ease-out infinite; }
+      #waterCard.show .water-bowl .ripple.r2 { animation-delay: 0.46s; }
+      #waterCard.show .water-bowl .ripple.r3 { animation-delay: 0.92s; }
+      @keyframes ripple-expand {
+        0% { transform: scale(0.45); opacity: 0.85; }
+        100% { transform: scale(1.18); opacity: 0; }
+      }
+      .water-bowl .splash {
+        transform-box: fill-box;
+        transform-origin: center;
+        opacity: 0;
+      }
+      #waterCard.show .water-bowl .splash { animation: splash-hop 0.92s ease-out infinite; }
+      #waterCard.show .water-bowl .splash.s2 { animation-delay: 0.18s; }
+      #waterCard.show .water-bowl .splash.s3 { animation-delay: 0.36s; }
+      @keyframes splash-hop {
+        0%, 55% { transform: translateY(0) scale(0.6); opacity: 0; }
+        72% { transform: translateY(-9px) scale(1); opacity: 0.95; }
+        100% { transform: translateY(1px) scale(0.8); opacity: 0; }
+      }
 
       /* ---------- 届く器（ボタンからくうへふわっと飛ぶ） ---------- */
       #delivery {
@@ -1024,6 +1227,12 @@
         #familyView { transition-duration: 0.25s; }
         #familyImg { transition: none; }
         .dust { animation: none; }
+        .food-btn.requested, .walk-dest.requested { animation: none; }
+        #requestBubble.show, #requestBubble.urgent { animation: none; }
+        #waterCard { transition-duration: 0.3s; }
+        #waterCard.show #waterFace, #waterCard.show .lap-tongue,
+        #waterCard.show .water-bowl .ripple, #waterCard.show .water-bowl .splash { animation: none; }
+        .lap-tongue { transform: translateX(-50%) scaleY(0.8); }
       }
     </style>
   </head>
@@ -1113,6 +1322,12 @@
 
       <div class="fx" id="fx"></div>
 
+      <!-- おねだりの吹き出し（くうが自分から言ってくるときだけ出る） -->
+      <div id="requestBubble" role="status" aria-live="polite" aria-hidden="true">
+        <span id="requestIcon" aria-hidden="true"></span>
+        <span id="requestText"></span>
+      </div>
+
       <p class="title">くうのおさんぽ</p>
       <p class="hint" id="hint">タップで呼んで、なでると近くに来てくれます</p>
 
@@ -1122,7 +1337,7 @@
         <button class="top-btn" id="familyBtn" type="button" aria-label="家族写真を開く">家族写真</button>
       </div>
 
-      <!-- ごはん・ミルク・ぺろぺろボタン：タップするとくうへ届いて、動画が流れる／おさんぽボタン：行き先（屋上・公園・ご近所）を選んでおさんぽ動画が流れる -->
+      <!-- ごはん・お水・ミルク・ぺろぺろボタン：タップするとくうへ届く（お水はコードで描く飲む様子、それ以外は動画が流れる）／おさんぽボタン：行き先（屋上・公園・ご近所）を選んでおさんぽ動画が流れる -->
       <div id="foodTray">
         <button class="food-btn" id="eatBtn" type="button" aria-label="くうにごはんを届ける">
           <svg viewBox="0 0 40 30" aria-hidden="true">
@@ -1135,12 +1350,23 @@
           </svg>
           <span>ごはん</span>
         </button>
-        <button class="food-btn" id="drinkBtn" type="button" aria-label="くうにミルクを届ける">
+        <button class="food-btn" id="waterBtn" type="button" aria-label="くうにお水を届ける">
           <svg viewBox="0 0 40 30" aria-hidden="true">
-            <path d="M6 15.5 C12 12.8 28 12.8 34 15.5 C28 18.2 12 18.2 6 15.5 Z" fill="#a9cfe8"/>
+            <path d="M6 15.5 C12 12.8 28 12.8 34 15.5 C28 18.2 12 18.2 6 15.5 Z" fill="#8fc9ee"/>
+            <ellipse cx="17" cy="15.4" rx="5.4" ry="1.5" fill="none" stroke="rgba(255, 255, 255, 0.85)" stroke-width="1"/>
             <path d="M4 16.5 L36 16.5 L33.2 25.2 C32.8 26.6 31.5 27.4 30.1 27.4 L9.9 27.4 C8.5 27.4 7.2 26.6 6.8 25.2 Z" fill="#fdfbf6" stroke="rgba(93, 81, 72, 0.35)" stroke-width="1"/>
             <path d="M13 27.4 L27 27.4 L27 29.2 L13 29.2 Z" fill="#cbbfa8"/>
-            <path d="M27.5 3.5 C29.4 6.4 30.6 8.7 30.6 10.6 C30.6 12.4 29.2 13.8 27.5 13.8 C25.8 13.8 24.4 12.4 24.4 10.6 C24.4 8.7 25.6 6.4 27.5 3.5 Z" fill="#8fc3e8"/>
+            <path d="M27.5 2.8 C29.6 6 30.9 8.5 30.9 10.6 C30.9 12.6 29.4 14.1 27.5 14.1 C25.6 14.1 24.1 12.6 24.1 10.6 C24.1 8.5 25.4 6 27.5 2.8 Z" fill="#5aa9dd"/>
+            <ellipse cx="26.2" cy="10.2" rx="1" ry="1.7" fill="rgba(255, 255, 255, 0.75)" transform="rotate(-14 26.2 10.2)"/>
+          </svg>
+          <span>お水</span>
+        </button>
+        <button class="food-btn" id="drinkBtn" type="button" aria-label="くうにミルクを届ける">
+          <svg viewBox="0 0 40 30" aria-hidden="true">
+            <path d="M6 15.5 C12 12.8 28 12.8 34 15.5 C28 18.2 12 18.2 6 15.5 Z" fill="#fff3d9"/>
+            <path d="M4 16.5 L36 16.5 L33.2 25.2 C32.8 26.6 31.5 27.4 30.1 27.4 L9.9 27.4 C8.5 27.4 7.2 26.6 6.8 25.2 Z" fill="#fdfbf6" stroke="rgba(93, 81, 72, 0.35)" stroke-width="1"/>
+            <path d="M13 27.4 L27 27.4 L27 29.2 L13 29.2 Z" fill="#cbbfa8"/>
+            <path d="M27.5 3.5 C29.4 6.4 30.6 8.7 30.6 10.6 C30.6 12.4 29.2 13.8 27.5 13.8 C25.8 13.8 24.4 12.4 24.4 10.6 C24.4 8.7 25.6 6.4 27.5 3.5 Z" fill="#fff8ea" stroke="rgba(93, 81, 72, 0.35)" stroke-width="0.8"/>
           </svg>
           <span>ミルク</span>
         </button>
@@ -1221,6 +1447,28 @@
         </div>
       </div>
 
+      <!-- お水を飲む様子（新しい動画は使わず、顔の切り抜き＋コードで描いた器と舌） -->
+      <div id="waterCard" aria-hidden="true">
+        <div class="water-inner">
+          <img id="waterFace" src="data:image/webp;base64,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" alt="" draggable="false" />
+          <div class="lap-tongue" aria-hidden="true"></div>
+          <div class="water-bowl" aria-hidden="true">
+            <svg viewBox="0 0 200 110" aria-hidden="true">
+              <path d="M18 40 L182 40 L168 88 C165 99 156 104 144 104 L56 104 C44 104 35 99 32 88 Z" fill="#fdfbf6" stroke="rgba(93, 81, 72, 0.35)" stroke-width="2"/>
+              <path d="M34 62 C58 72 142 72 166 62 L168 88 C165 99 156 104 144 104 L56 104 C44 104 35 99 32 88 Z" fill="#f3e9d7"/>
+              <ellipse cx="100" cy="40" rx="82" ry="19" fill="#a9d6f2" stroke="#6fb3dd" stroke-width="2"/>
+              <ellipse class="ripple r1" cx="100" cy="40" rx="34" ry="8" fill="none" stroke="rgba(255, 255, 255, 0.9)" stroke-width="2.4"/>
+              <ellipse class="ripple r2" cx="100" cy="40" rx="52" ry="12" fill="none" stroke="rgba(255, 255, 255, 0.75)" stroke-width="2.2"/>
+              <ellipse class="ripple r3" cx="100" cy="40" rx="68" ry="15.5" fill="none" stroke="rgba(255, 255, 255, 0.6)" stroke-width="2"/>
+              <circle class="splash s1" cx="78" cy="34" r="4" fill="#8fc9ee"/>
+              <circle class="splash s2" cx="104" cy="30" r="3.2" fill="#8fc9ee"/>
+              <circle class="splash s3" cx="126" cy="35" r="3.6" fill="#8fc9ee"/>
+              <path d="M18 40 C40 56 160 56 182 40 L176 58 C150 72 50 72 24 58 Z" fill="rgba(255, 255, 255, 0.55)"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
       <!-- 思い出アルバム（写真スライドショー） -->
       <div id="album" aria-hidden="true" aria-label="思い出アルバム">
         <div class="album-layer" id="albumA">
@@ -1255,6 +1503,9 @@
         // 歩く・撫でる・アルバム送りは pointerdown / pointermove で動くため、このガードでは止まらない
         var lastTouchEnd = 0;
         document.addEventListener('touchend', function (e) {
+          // ボタンのタップは止めない（おさんぽの行き先など、続けて押す操作が効かなくなるため。
+          // ボタンは touch-action: manipulation でダブルタップズームも起きない）
+          if (e.target && e.target.closest && e.target.closest('button')) return;
           var now = Date.now();
           if (now - lastTouchEnd <= 300) e.preventDefault();
           lastTouchEnd = now;
@@ -1754,8 +2005,10 @@
           setImg(FRONT_SRCS[lastFrontIdx], false);
           stateTimer = 2.4 + Math.random() * 1.4;  // こちらを見てくれる時間
         }
-        function goSleep() {
-          lastSleepIdx = pickIdx(SLEEPS.length, lastSleepIdx);
+        function goSleep(forceSleepIdx) {
+          // 満足して寝るときは、伏せて眠そうな顔の寝姿（SLEEPS[4]）を指定できる
+          if (typeof forceSleepIdx === 'number') lastSleepIdx = forceSleepIdx;
+          else lastSleepIdx = pickIdx(SLEEPS.length, lastSleepIdx);
           currentSleep = SLEEPS[lastSleepIdx];     // 寝姿をランダムに選ぶ
           setState('sleep');
           // 寝姿は足元を下半分（画面高さの60%〜90%）に収める
@@ -1791,13 +2044,15 @@
           lastInteract = Date.now();
           yuuShownThisIdle = false;
           if (yuuActive) hideYuuCard();
+          cancelCelebrationOnInteract();   // ありがとう／眠そうな間に触ったら、寝るのはやめて遊ぶ
         }
         window.addEventListener('pointerdown', noteInteraction, true);
         function maybeShowYuu() {
           if (yuuActive || yuuShownThisIdle) return;
           if (Date.now() - lastInteract < YUU_IDLE_MS) return;
           if (state === 'sleep' || state === 'walk' || state === 'goto') return;
-          if (movieActive || faceActive || albumOpen || familyOpen) return;
+          if (movieActive || faceActive || albumOpen || familyOpen || waterActive) return;
+          if (requestActive || celebrationPhase) return;   // おねだり中は出さない
           if (x < 0 || x > stageW()) return;   // かけっこで画面外にいる間は出さない
           yuuShownThisIdle = true;
           showYuuCard();
@@ -2120,8 +2375,9 @@
         ensureBarkCtx();   // Web Audio のバッファ読み込みだけ先に進めておく（解錠はタップ時）
 
         // 鳴いたことが目でも分かるように、小さな「わん！」の吹き出しと喜びの弾みを添える
-        function showBarkCue() {
-          try {
+        function showBarkCue(suppressCue) {
+          // おねだりの催促では吹き出し自体に「わん！」と出るので、小さな吹き出しは重ねない
+          if (!suppressCue) try {
             var r = kuu.getBoundingClientRect();
             var sr = scene.getBoundingClientRect();
             var b = document.createElement('span');
@@ -2140,7 +2396,7 @@
 
         // 声を1つ鳴らす：本線は下ごしらえ済みの <audio> 要素。
         // 要素の play() がはじかれたときだけ Web Audio のバッファ再生に切り替える
-        function playBarkSound() {
+        function playBarkSound(suppressCue) {
           var i = barkIdx % BARK_SRCS.length;
           barkIdx++;
           var fellBack = false;
@@ -2169,7 +2425,7 @@
             var p = a.play();
             if (p && p.catch) p.catch(fallback);
           } catch (e) { fallback(); }
-          showBarkCue();
+          showBarkCue(suppressCue);
         }
 
         /* ---------- ときどき自分で鳴く（操作なしでも） ---------- */
@@ -2184,7 +2440,8 @@
             idleBarkTimer = null;
             scheduleIdleBark(false);
             if (!barkUnlocked || document.hidden) return;
-            if (movieActive || faceActive || albumOpen || familyOpen) return;
+            if (movieActive || faceActive || albumOpen || familyOpen || waterActive) return;
+            if (requestActive || celebrationPhase) return;   // おねだりの催促と重ねない
             if (state === 'sleep') return;
             playBarkSound();
           }, delay);
@@ -2294,8 +2551,9 @@
           faceCloseTimer = setTimeout(endFace, 2350);   // 約2.3秒そのまま（撫でると延長）
         }
         function triggerFace() {
-          if (faceActive || movieActive) return;
+          if (faceActive || movieActive || waterActive) return;
           faceActive = true;
+          noteFaceForRequest();   // 「なでて」のおねだりなら叶えた扱い、それ以外は終わってから思い出させる
           petTracking = false;
           // 撫で成立の瞬間：身震いを止めて、喜びの弾みを1回入れる
           kuu.classList.remove('petting');
@@ -2350,9 +2608,12 @@
           face.style.opacity = '0';
           face.classList.remove('show');
           kuu.style.opacity = '1';
+          var outcome = pendingOutcome;
+          pendingOutcome = null;
           setTimeout(function () {
             faceActive = false;
             goIdle(1.4, 2.8);                // 元の行動へ戻る
+            handleRequestOutcome(outcome);   // おねだりを叶えたら大喜び、違ったら思い出させる
           }, 820);
         }
 
@@ -2499,7 +2760,8 @@
         var movieActive = false;      // 配達〜再生中は他の操作を受け付けない
         var movieVideo = null;
         var BOWL_FOOD = '<svg viewBox="0 0 40 30" aria-hidden="true"><path d="M9 16 C10 7 15 3 20 3 C25 3 30 7 31 16 C25 13 15 13 9 16 Z" fill="#f3ead9"/><circle cx="14" cy="8.5" r="1.8" fill="#e8a13c"/><circle cx="21" cy="5.5" r="1.8" fill="#7fae62"/><circle cx="26.5" cy="9.5" r="1.8" fill="#d96a4a"/><path d="M4 17 L36 17 L33.4 25.4 C33 26.8 31.7 27.6 30.3 27.6 L9.7 27.6 C8.3 27.6 7 26.8 6.6 25.4 Z" fill="#fdfbf6" stroke="rgba(93, 81, 72, 0.35)" stroke-width="1"/><path d="M13 27.6 L27 27.6 L27 29.4 L13 29.4 Z" fill="#cbbfa8"/></svg>';
-        var BOWL_WATER = '<svg viewBox="0 0 40 30" aria-hidden="true"><path d="M6 15.5 C12 12.8 28 12.8 34 15.5 C28 18.2 12 18.2 6 15.5 Z" fill="#a9cfe8"/><path d="M4 16.5 L36 16.5 L33.2 25.2 C32.8 26.6 31.5 27.4 30.1 27.4 L9.9 27.4 C8.5 27.4 7.2 26.6 6.8 25.2 Z" fill="#fdfbf6" stroke="rgba(93, 81, 72, 0.35)" stroke-width="1"/><path d="M13 27.4 L27 27.4 L27 29.2 L13 29.2 Z" fill="#cbbfa8"/><path d="M27.5 3.5 C29.4 6.4 30.6 8.7 30.6 10.6 C30.6 12.4 29.2 13.8 27.5 13.8 C25.8 13.8 24.4 12.4 24.4 10.6 C24.4 8.7 25.6 6.4 27.5 3.5 Z" fill="#8fc3e8"/></svg>';
+        var BOWL_MILK = '<svg viewBox="0 0 40 30" aria-hidden="true"><path d="M6 15.5 C12 12.8 28 12.8 34 15.5 C28 18.2 12 18.2 6 15.5 Z" fill="#fff3d9"/><path d="M4 16.5 L36 16.5 L33.2 25.2 C32.8 26.6 31.5 27.4 30.1 27.4 L9.9 27.4 C8.5 27.4 7.2 26.6 6.8 25.2 Z" fill="#fdfbf6" stroke="rgba(93, 81, 72, 0.35)" stroke-width="1"/><path d="M13 27.4 L27 27.4 L27 29.2 L13 29.2 Z" fill="#cbbfa8"/><path d="M27.5 3.5 C29.4 6.4 30.6 8.7 30.6 10.6 C30.6 12.4 29.2 13.8 27.5 13.8 C25.8 13.8 24.4 12.4 24.4 10.6 C24.4 8.7 25.6 6.4 27.5 3.5 Z" fill="#fff8ea" stroke="rgba(93, 81, 72, 0.35)" stroke-width="0.8"/></svg>';
+        var BOWL_WATER = '<svg viewBox="0 0 40 30" aria-hidden="true"><path d="M6 15.5 C12 12.8 28 12.8 34 15.5 C28 18.2 12 18.2 6 15.5 Z" fill="#8fc9ee"/><ellipse cx="17" cy="15.4" rx="5.4" ry="1.5" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1"/><path d="M4 16.5 L36 16.5 L33.2 25.2 C32.8 26.6 31.5 27.4 30.1 27.4 L9.9 27.4 C8.5 27.4 7.2 26.6 6.8 25.2 Z" fill="#fdfbf6" stroke="rgba(93, 81, 72, 0.35)" stroke-width="1"/><path d="M13 27.4 L27 27.4 L27 29.2 L13 29.2 Z" fill="#cbbfa8"/><path d="M27.5 2.8 C29.6 6 30.9 8.5 30.9 10.6 C30.9 12.6 29.4 14.1 27.5 14.1 C25.6 14.1 24.1 12.6 24.1 10.6 C24.1 8.5 25.4 6 27.5 2.8 Z" fill="#5aa9dd"/></svg>';
         // ぺろぺろのときは「手」がくうの足元へ届く
         var HAND_SVG = '<svg viewBox="0 0 40 30" aria-hidden="true"><g fill="#f6ddc4"><rect x="13.8" y="6.5" width="3.6" height="10.5" rx="1.8"/><rect x="18.2" y="4" width="3.6" height="13" rx="1.8"/><rect x="22.6" y="5" width="3.6" height="12" rx="1.8"/><rect x="27" y="7.5" width="3.6" height="9.5" rx="1.8"/><path d="M13.2 14.5 L30.8 14.5 L30.3 21.3 C29.9 25.3 27.1 27.6 23.3 27.6 L20.7 27.6 C17.3 27.6 14.9 25.9 14 22.8 L11.7 18.9 C11.2 18 11.6 16.9 12.5 16.5 C13.3 16.2 14.1 16.6 14.6 17.3 L15.6 19 L15.6 14.5 Z"/></g></svg>';
 
@@ -2529,8 +2791,9 @@
         }
 
         function deliver(kind) {
-          if (movieActive || faceActive || albumOpen) return;
+          if (movieActive || faceActive || albumOpen || waterActive) return;
           movieActive = true;
+          pendingOutcome = outcomeForAction(kind);   // おねだりに合っていれば叶えた扱い
           petTracking = false;
           kuu.classList.remove('petting');
           if (state === 'sleep') wake();    // 寝ていたらまず起きる
@@ -2570,7 +2833,7 @@
           var kr = kuu.getBoundingClientRect();
           var toX = kr.left - sr.left + kr.width / 2;
           var toY = kr.top - sr.top + kr.height * 0.74;
-          delivery.innerHTML = kind === 'eat' ? BOWL_FOOD : (kind === 'lick' ? HAND_SVG : BOWL_WATER);
+          delivery.innerHTML = kind === 'eat' ? BOWL_FOOD : (kind === 'lick' ? HAND_SVG : BOWL_MILK);
           delivery.style.transition = 'none';
           delivery.style.opacity = '0';
           delivery.style.transform = 'translate(' + fromX + 'px,' + fromY + 'px) scale(0.85)';
@@ -2639,10 +2902,13 @@
           movieCard.classList.remove('show');
           movieCard.setAttribute('aria-hidden', 'true');
           kuu.style.opacity = '1';
+          var outcome = pendingOutcome;
+          pendingOutcome = null;
           setTimeout(function () {
             movieActive = false;
             movieVideo = null;
             goIdle(1.4, 2.8);                // 元の行動へ戻る
+            handleRequestOutcome(outcome);   // おねだりを叶えたら大喜び、違ったら思い出させる
           }, 820);
         }
         /* ---------- リードがくうのところへ飛んでいく（おさんぽボタンを押したとき） ---------- */
@@ -2696,15 +2962,17 @@
           walkChooserOpen = open;
           walkChooser.classList.toggle('open', open);
           walkChooser.setAttribute('aria-hidden', open ? 'false' : 'true');
+          updateRequestHighlights();   // おねだりの行き先があれば、そっと光らせる
         }
         function toggleWalkChooser() {
-          if (movieActive || faceActive || albumOpen) return;
+          if (movieActive || faceActive || albumOpen || waterActive) return;
           setWalkChooser(!walkChooserOpen);
         }
         // 行き先が選ばれたら、その場所のおさんぽ動画を動画カードで再生する
         function playWalk(dest) {
           setWalkChooser(false);
-          if (movieActive || faceActive || albumOpen) return;
+          if (movieActive || faceActive || albumOpen || waterActive) return;
+          pendingOutcome = outcomeForWalk(dest);   // 指定の行き先なら特別に喜ぶ
           var video = dest === 'park' ? walkParkVideo : (dest === 'neighborhood' ? walkNeighborhoodVideo : (dest === 'drive' ? walkDriveVideo : (dest === 'shopping' ? walkShoppingVideo : (dest === 'river' ? walkRiverVideo : (dest === 'dogrun' ? walkDogrunVideo : walkVideo)))));
           if (dest === 'park') {
             // 公園は2本からランダムに選び直す
@@ -2740,8 +3008,9 @@
 
         /* ---------- お誕生日の動画（1月27日だけ、花束タップで再生） ---------- */
         function playBirthday() {
-          if (movieActive || faceActive || albumOpen) return;
+          if (movieActive || faceActive || albumOpen || waterActive) return;
           movieActive = true;
+          pendingOutcome = outcomeForAction('birthday');
           petTracking = false;
           kuu.classList.remove('petting');
           if (state === 'sleep') wake();    // 寝ていたらまず起きる
@@ -2856,7 +3125,7 @@
           albumTimer = setInterval(function () { albumShow(albumIdx + 1); }, ALBUM_INTERVAL);
         }
         function openAlbum() {
-          if (albumOpen || familyOpen || faceActive || movieActive) return;
+          if (albumOpen || familyOpen || faceActive || movieActive || waterActive) return;
           setWalkChooser(false);
           albumOpen = true;
           albumEl.classList.add('open');
@@ -2914,7 +3183,7 @@
           }, 210);
         }
         function openFamily() {
-          if (familyOpen || faceActive || movieActive || albumOpen) return;
+          if (familyOpen || faceActive || movieActive || albumOpen || waterActive) return;
           setWalkChooser(false);
           familyOpen = true;
           familyShow(frameIdx, true);
@@ -2987,6 +3256,7 @@
         function resumeHint() {
           if (activeFestival) setHint(FESTIVAL_HINTS[activeFestival]);
           else if (poopInState('bagged')) setHint('拾えたよ。ゴミ箱をタップして捨ててね');
+          else if (requestActive) setHint(requestHintText());   // おねだり中は、してほしいことを案内する
           else if (poopInState('ground')) setHint('うんちが出たよ。タップで拾ってね');
           else setHint(DEFAULT_HINT);
         }
@@ -3462,7 +3732,8 @@
             return;
           }
           if (activeFestival || dashFinishing) return;
-          if (movieActive || faceActive || albumOpen || familyOpen || walkChooserOpen) return;
+          if (movieActive || faceActive || albumOpen || familyOpen || walkChooserOpen || waterActive) return;
+          if (requestActive || celebrationPhase) return;   // おねだり中は急に走り出さない
           if (state !== 'idle' && state !== 'walk' && state !== 'front') return;
           if (currentSceneId === 'bed') return;
           suddenRunTimer -= dt;
@@ -3654,14 +3925,15 @@
         // tick から毎フレーム呼ぶ。寝ている間・演出の間は数えない
         function updateFestival(dt) {
           // 顔・動画の演出中は、しゃぼん玉やボールもそっと隠す
-          festivalLayer.style.visibility = (faceActive || movieActive) ? 'hidden' : 'visible';
-          if (movieActive || faceActive || albumOpen || familyOpen || walkChooserOpen) return;
+          festivalLayer.style.visibility = (faceActive || movieActive || waterActive) ? 'hidden' : 'visible';
+          if (movieActive || faceActive || albumOpen || familyOpen || walkChooserOpen || waterActive) return;
           if (state === 'sleep' || state === 'face' || currentSceneId === 'bed') return;
           if (!activeFestival) {
             if (state === 'poop') return;   // 普段のしゃがみ中は数えない
             if (suddenRunning) return;      // 急なダッシュの途中ではおまつりを始めない
             festivalTimer -= dt;
             if (festivalTimer <= 0) {
+              if (requestActive || celebrationPhase) { festivalTimer = 6; return; }   // おねだり中はおまつりを始めない
               if (state === 'goto') { festivalTimer = 3; return; }   // 呼ばれて歩いている間は少し待つ
               startRandomFestival();
             }
@@ -3704,8 +3976,9 @@
           if (p && p.catch) p.catch(function () {});
         }
         function playReward() {
-          if (movieActive || faceActive) { try { rewardVideo.pause(); } catch (e) {} return; }
+          if (movieActive || faceActive || waterActive) { try { rewardVideo.pause(); } catch (e) {} return; }
           movieActive = true;
+          pendingOutcome = outcomeForAction('reward');
           petTracking = false;
           kuu.classList.remove('petting');
           if (state === 'sleep') wake();
@@ -3800,12 +4073,467 @@
           }
         });
 
+        /* ---------- くうからのおねだり ----------
+           起きて遊んでいる間にときどき、くうの方から吹き出しで
+           「ごはん たべたい！」「おみず のみたい！」「公園に おさんぽ いきたい！」
+           「なでて ほしいな」と言ってくる。言われた通りにしてあげると大喜びで
+           ハートがいっぱい出る（おさんぽは指定の行き先だと特別に喜ぶ）。
+           放っておくと「わん！ まだ たべたい！」と吠えて催促し、
+           しばらくすると諦めて「また あとでね…」と普通に戻る。
+           おねだりを3回叶えてあげると満足して、眠そうな顔で寝ちゃう。
+           新しい写真や動画は使わない（吹き出しもお水の器もコード描画） */
+        var requestBubble = document.getElementById('requestBubble');
+        var requestIcon = document.getElementById('requestIcon');
+        var requestText = document.getElementById('requestText');
+        var waterCard = document.getElementById('waterCard');
+        var waterActive = false;        // お水を飲む演出中
+        var requestActive = false;      // おねだり中かどうか
+        var requestType = null;         // food | water | walk | pet
+        var requestDest = null;         // おさんぽの行き先（walk のときだけ）
+        var requestPhase = 'asking';    // asking | urge1 | urge2 | reminder
+        var requestPhaseTimer = 0;      // 次の催促／諦めまでの秒数
+        var nextRequestIn = 16 + Math.random() * 10;   // 最初のおねだりはわりと早めに
+        var lastRequestType = null;     // 同じおねだりは続けない
+        var lastWalkDest = null;        // 同じ行き先も続けない
+        var satisfaction = 0;           // 叶えたおねだりの数（3回で満足して寝る）
+        var celebrationPhase = null;    // null | thanks | sleepy
+        var celebrationTimer = null;
+        var bubbleMode = null;          // null | ask | urge | reminder | thanks | sleepy | giveup
+        var pendingOutcome = null;      // 動画・顔・お水の演出が終わったあとの扱い
+        var pendingPetOutcome = null;   // 「なでて」をタップで叶えた直後（顔アップになるかもしれない間）
+        var petCelebrateTimer = null;
+        var giveupTimer = null;
+
+        var DEST_LABELS = {
+          roof: '屋上', park: '公園', neighborhood: 'ご近所', drive: 'ドライブ',
+          shopping: 'お買い物', river: '河川敷', dogrun: 'ドッグラン'
+        };
+        var DEST_BTN_IDS = {
+          roof: 'destRoof', park: 'destPark', neighborhood: 'destNeighborhood',
+          drive: 'destDrive', shopping: 'destShopping', river: 'destRiver', dogrun: 'destDogrun'
+        };
+        var REQUEST_ICONS = {
+          food: '<svg viewBox="0 0 40 30" aria-hidden="true"><path d="M9 16 C10 7 15 3 20 3 C25 3 30 7 31 16 C25 13 15 13 9 16 Z" fill="#f3ead9"/><circle cx="14" cy="8.5" r="1.8" fill="#e8a13c"/><circle cx="21" cy="5.5" r="1.8" fill="#7fae62"/><circle cx="26.5" cy="9.5" r="1.8" fill="#d96a4a"/><path d="M4 17 L36 17 L33.4 25.4 C33 26.8 31.7 27.6 30.3 27.6 L9.7 27.6 C8.3 27.6 7 26.8 6.6 25.4 Z" fill="#fdfbf6" stroke="rgba(93,81,72,0.35)"/></svg>',
+          water: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6 C14.8 6.8 17 9.8 17 13.2 C17 16.4 14.8 18.8 12 18.8 C9.2 18.8 7 16.4 7 13.2 C7 9.8 9.2 6.8 12 2.6 Z" fill="#5aa9dd"/><ellipse cx="10.2" cy="13" rx="1.3" ry="2.2" fill="rgba(255,255,255,0.75)" transform="rotate(-14 10.2 13)"/></svg>',
+          walk: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#e8836b"><ellipse cx="12" cy="15.5" rx="5.2" ry="4.2"/><ellipse cx="4.6" cy="10" rx="2" ry="2.7" transform="rotate(-18 4.6 10)"/><ellipse cx="8.6" cy="6.8" rx="2.1" ry="2.9" transform="rotate(-6 8.6 6.8)"/><ellipse cx="13" cy="6.2" rx="2.1" ry="2.9" transform="rotate(4 13 6.2)"/><ellipse cx="17.4" cy="7.6" rx="2" ry="2.8" transform="rotate(16 17.4 7.6)"/></g></svg>',
+          pet: '<svg viewBox="0 0 32 29" aria-hidden="true"><path d="M16 28C8 21 2 16.6 2 10.4 2 5.9 5.4 2.5 9.7 2.5c2.6 0 5 1.4 6.3 3.6 1.3-2.2 3.7-3.6 6.3-3.6 4.3 0 7.7 3.4 7.7 7.9 0 6.2-6 10.6-14 17.6z" fill="#ef8fae"/></svg>',
+          sleepy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5 C18.8 19 15.4 21 11.8 21 C6.6 21 2.8 17.1 2.8 12.2 C2.8 7.6 6.2 3.9 10.8 3.1 C8.4 5 7 7.7 7 10.6 C7 15.2 10.7 18.8 15.3 18.8 C17.2 18.8 19 18.2 20.5 15.5 Z" fill="#8caad7"/></svg>',
+          giveup: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#b8a894"><ellipse cx="12" cy="15.5" rx="5.2" ry="4.2"/><ellipse cx="4.6" cy="10" rx="2" ry="2.7" transform="rotate(-18 4.6 10)"/><ellipse cx="8.6" cy="6.8" rx="2.1" ry="2.9" transform="rotate(-6 8.6 6.8)"/><ellipse cx="13" cy="6.2" rx="2.1" ry="2.9" transform="rotate(4 13 6.2)"/><ellipse cx="17.4" cy="7.6" rx="2" ry="2.8" transform="rotate(16 17.4 7.6)"/></g></svg>'
+        };
+
+        // おねだりの種類ごとの言葉（おさんぽは行き先の名前が入る）
+        function requestTexts(type, dest) {
+          var label = DEST_LABELS[dest] || '';
+          if (type === 'food') return {
+            ask: 'ごはん たべたい！', urge: 'わん！ まだ たべたい！', urge2: 'わんわん！ まだ たべたい！',
+            reminder: 'ごはんが ほしいな…', thanks: 'やったー！ ごはん ありがとう！',
+            hint: '左上の「ごはん」を押してあげてね'
+          };
+          if (type === 'water') return {
+            ask: 'おみず のみたい！', urge: 'わん！ まだ のみたい！', urge2: 'わんわん！ まだ のみたい！',
+            reminder: 'おみずが ほしいな…', thanks: 'ぷはー！ おみず ありがとう！',
+            hint: '左上の「お水」を押してあげてね'
+          };
+          if (type === 'walk') return {
+            ask: label + 'に おさんぽ いきたい！', urge: 'わん！ まだ ' + label + 'に いきたい！',
+            urge2: 'わんわん！ まだ ' + label + 'に いきたい！',
+            reminder: label + 'に いきたかったな…', thanks: 'やったー！ ' + label + ' だいすき！',
+            hint: 'おさんぽで「' + label + '」を選んであげてね'
+          };
+          return {
+            ask: 'なでて ほしいな', urge: 'わん！ まだ なでて！', urge2: 'わんわん！ まだ なでて！',
+            reminder: 'なでて ほしいな…', thanks: 'うれしい！ なでなで ありがとう！',
+            hint: 'くうを なでてあげてね'
+          };
+        }
+        function requestHintText() {
+          return requestActive ? requestTexts(requestType, requestDest).hint : DEFAULT_HINT;
+        }
+
+        function setBubble(mode, text, icon, cls) {
+          bubbleMode = mode;
+          requestText.textContent = text;
+          requestIcon.innerHTML = icon || '';
+          requestBubble.className = cls || '';
+          updateRequestBubble();
+        }
+        function hideBubble() {
+          bubbleMode = null;
+          requestBubble.classList.remove('show');
+          requestBubble.setAttribute('aria-hidden', 'true');
+        }
+        // 吹き出しはくうの頭の上に置いて、くうと一緒に動かす。
+        // 動画・顔・お水・アルバム・家族写真の間は隠す
+        function updateRequestBubble() {
+          if (!bubbleMode || movieActive || faceActive || waterActive || albumOpen || familyOpen) {
+            requestBubble.classList.remove('show');
+            requestBubble.setAttribute('aria-hidden', 'true');
+            return;
+          }
+          var sr = scene.getBoundingClientRect();
+          var kr = kuu.getBoundingClientRect();
+          var half = requestBubble.offsetWidth / 2;
+          var cx = kr.left - sr.left + kr.width / 2;
+          cx = Math.max(half + 8, Math.min(sr.width - half - 8, cx));
+          // 上のボタン列と重ならない高さまでで止める（奥にいるときは少し離れる）
+          var minBottom = stageW() < 560 ? 158 : 128;
+          var bottomY = Math.max(minBottom, kr.top - sr.top - 12);
+          requestBubble.style.left = cx + 'px';
+          requestBubble.style.top = bottomY + 'px';
+          requestBubble.classList.add('show');
+          requestBubble.setAttribute('aria-hidden', 'false');
+        }
+
+        // 押してほしいボタンをそっと光らせる（おさんぽは行き先も）
+        function updateRequestHighlights() {
+          var ids = ['eatBtn', 'waterBtn', 'walkBtn',
+                     'destRoof', 'destPark', 'destNeighborhood', 'destDrive',
+                     'destShopping', 'destRiver', 'destDogrun'];
+          ids.forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) el.classList.remove('requested');
+          });
+          if (!requestActive) return;
+          var btnId = requestType === 'food' ? 'eatBtn'
+                    : requestType === 'water' ? 'waterBtn'
+                    : requestType === 'walk' ? 'walkBtn' : null;
+          if (btnId) document.getElementById(btnId).classList.add('requested');
+          if (requestType === 'walk' && DEST_BTN_IDS[requestDest]) {
+            document.getElementById(DEST_BTN_IDS[requestDest]).classList.add('requested');
+          }
+        }
+
+        function canStartRequest() {
+          if (requestActive || celebrationPhase || pendingPetOutcome) return false;
+          if (state !== 'idle' && state !== 'front' && state !== 'walk') return false;
+          if (movieActive || faceActive || waterActive || albumOpen || familyOpen || walkChooserOpen) return false;
+          if (activeFestival || suddenRunning || dashFinishing || petTracking) return false;
+          if (currentSceneId === 'bed' || yuuActive) return false;
+          if (x < 0 || x > stageW() || depth < 0.28) return false;   // 奥にいるときは近づいてくるまで待つ
+          return true;
+        }
+        function startRequest() {
+          // ごはん・お水・おさんぽが多め、なでてはたまに。同じ種類は続けない
+          var pool = ['food', 'food', 'food', 'water', 'water', 'water',
+                      'walk', 'walk', 'walk', 'pet', 'pet'].filter(function (t) {
+            return t !== lastRequestType;
+          });
+          requestType = pool[Math.floor(Math.random() * pool.length)];
+          lastRequestType = requestType;
+          requestDest = null;
+          if (requestType === 'walk') {
+            var dests = Object.keys(DEST_LABELS).filter(function (d) { return d !== lastWalkDest; });
+            requestDest = dests[Math.floor(Math.random() * dests.length)];
+            lastWalkDest = requestDest;
+          }
+          requestActive = true;
+          requestPhase = 'asking';
+          requestPhaseTimer = 15;   // 15秒放っておくと催促し始める
+          clearTimeout(giveupTimer);
+          setBubble('ask', requestTexts(requestType, requestDest).ask, REQUEST_ICONS[requestType], '');
+          updateRequestHighlights();
+          goFront();   // こちらを向いてお願いする
+          spawnSparklesIn(kuu.getBoundingClientRect(), scene.getBoundingClientRect(), 3);
+          resumeHint();
+        }
+        function clearRequest() {
+          requestActive = false;
+          requestType = null;
+          requestDest = null;
+          requestPhase = 'asking';
+          updateRequestHighlights();
+          if (bubbleMode === 'ask' || bubbleMode === 'urge' || bubbleMode === 'reminder') hideBubble();
+        }
+        // おねだりを叶えた扱いにして、演出が終わったあとの大喜びを用意する
+        function claimFulfillment(type, dest, special) {
+          satisfaction++;
+          nextRequestIn = 45 + Math.random() * 35;   // 次のおねだりは少し先
+          clearRequest();
+          resumeHint();
+          return { result: 'fulfill', type: type, dest: dest || null, special: !!special };
+        }
+        // ごはん・ミルク・ぺろぺろ等の操作が、おねだりに合っているか
+        function outcomeForAction(kind) {
+          if (!requestActive) return null;
+          if (kind === 'eat' && requestType === 'food') return claimFulfillment('food');
+          return { result: 'reminder' };   // 違うものだったら、終わってから思い出させる
+        }
+        function outcomeForWalk(dest) {
+          if (!requestActive) return null;
+          if (requestType === 'walk' && dest === requestDest) {
+            return claimFulfillment('walk', dest, true);   // 指定の行き先は特別に喜ぶ
+          }
+          return { result: 'reminder' };
+        }
+        // 「なでて」のおねだりは、タップでも叶えたことにする。
+        // そのまま撫でて顔アップになったら、大喜びは顔アップのあとに回す
+        function notePetTap() {
+          if (!requestActive || requestType !== 'pet' || pendingPetOutcome) return;
+          pendingPetOutcome = claimFulfillment('pet');
+          petCelebrateTimer = setTimeout(tryPetCelebrate, 1000);
+        }
+        function tryPetCelebrate() {
+          if (faceActive || movieActive || waterActive || albumOpen || familyOpen || petTracking) {
+            petCelebrateTimer = setTimeout(tryPetCelebrate, 700);
+            return;
+          }
+          var outcome = pendingPetOutcome;
+          pendingPetOutcome = null;
+          handleRequestOutcome(outcome);
+        }
+        function noteFaceForRequest() {
+          if (pendingPetOutcome) {
+            clearTimeout(petCelebrateTimer);
+            pendingOutcome = pendingPetOutcome;
+            pendingPetOutcome = null;
+          } else if (requestActive) {
+            pendingOutcome = { result: 'reminder' };
+          }
+        }
+        function handleRequestOutcome(outcome) {
+          if (!outcome) return;
+          if (outcome.result === 'fulfill') celebrateRequest(outcome);
+          else if (outcome.result === 'reminder' && requestActive) showReminder();
+        }
+        // 違うものだったとき：そっと思い出させて、もう少し待ってくれる
+        function showReminder() {
+          requestPhase = 'reminder';
+          requestPhaseTimer = 3;
+          setBubble('reminder', requestTexts(requestType, requestDest).reminder,
+                    REQUEST_ICONS[requestType], '');
+          updateRequestHighlights();
+          resumeHint();
+        }
+        function giveUpRequest() {
+          clearRequest();
+          setBubble('giveup', 'また あとでね…', REQUEST_ICONS.giveup, '');
+          nextRequestIn = 50 + Math.random() * 35;   // 諦めたら、次はしばらく先
+          resumeHint();
+          clearTimeout(giveupTimer);
+          giveupTimer = setTimeout(function () {
+            if (bubbleMode === 'giveup') hideBubble();
+          }, 2600);
+        }
+        // 叶えてもらえたら大喜び：ハートがいっぱい出る
+        function celebrateRequest(outcome) {
+          celebrationPhase = 'thanks';
+          setBubble('thanks', requestTexts(outcome.type, outcome.dest).thanks,
+                    REQUEST_ICONS.pet, 'thanks');
+          happyBounce();
+          spawnHearts();
+          setTimeout(spawnHearts, 280);
+          setTimeout(spawnHearts, 560);
+          setTimeout(spawnHearts, 840);
+          if (outcome.special) {   // 指定の行き先へ行けたときは特別に
+            setTimeout(spawnHearts, 1120);
+            for (var i = 0; i < 3; i++) setTimeout(spawnPetal, i * 300);
+            if (barkUnlocked) playBarkSound(true);
+          }
+          resumeHint();
+          clearTimeout(celebrationTimer);
+          celebrationTimer = setTimeout(function () {
+            if (satisfaction >= 3) startSleepy();
+            else endCelebration();
+          }, outcome.special ? 3000 : 2400);
+        }
+        function endCelebration() {
+          celebrationPhase = null;
+          hideBubble();
+          resumeHint();
+        }
+        // 3回叶えてもらえたら満足して、眠そうな顔で寝ちゃう
+        function startSleepy() {
+          if (movieActive || faceActive || waterActive || albumOpen || familyOpen || petTracking) {
+            celebrationTimer = setTimeout(startSleepy, 800);   // 演出が終わるまで待つ
+            return;
+          }
+          celebrationPhase = 'sleepy';
+          setBubble('sleepy', 'まんぞく… ねむくなってきた…', REQUEST_ICONS.sleepy, 'sleepy');
+          goFront();   // 眠そうな顔をこちらへ向ける
+          clearTimeout(celebrationTimer);
+          celebrationTimer = setTimeout(function () {
+            celebrationPhase = null;
+            hideBubble();
+            satisfaction = 0;
+            nextRequestIn = 70 + Math.random() * 40;   // 起きたあとも、しばらくはおねだりしない
+            goSleep(4);   // 伏せて眠そうな顔の寝姿
+            stateTimer = 13 + Math.random() * 6;   // 満足して少し長めに休む
+            resumeHint();
+          }, 2200);
+        }
+        // ありがとう／眠そうな間に触ったら、寝るのはやめて遊ぶ方を選ぶ
+        function cancelCelebrationOnInteract() {
+          if (!celebrationPhase) return;
+          clearTimeout(celebrationTimer);
+          celebrationPhase = null;
+          hideBubble();
+          if (satisfaction >= 3) satisfaction = 2;   // 次に1回叶えたら、また満足する
+          resumeHint();
+        }
+        function urgeBark() {
+          // 声の解錠前は吹き出しの「わん！」と弾みだけで伝える
+          if (barkUnlocked) playBarkSound(true);
+          else happyBounce();
+        }
+        function updateRequest(dt) {
+          if (requestActive) {
+            // 動画・顔・お水・アルバム・家族写真・行き先えらびの間は催促を数えない
+            if (movieActive || faceActive || waterActive || albumOpen || familyOpen || walkChooserOpen) return;
+            requestPhaseTimer -= dt;
+            if (requestPhaseTimer > 0) return;
+            var texts = requestTexts(requestType, requestDest);
+            if (requestPhase === 'asking') {
+              requestPhase = 'urge1';
+              requestPhaseTimer = 13;
+              setBubble('urge', texts.urge, REQUEST_ICONS[requestType], 'urgent');
+              urgeBark();
+            } else if (requestPhase === 'urge1') {
+              requestPhase = 'urge2';
+              requestPhaseTimer = 15;
+              setBubble('urge', texts.urge2, REQUEST_ICONS[requestType], 'urgent');
+              urgeBark();
+            } else if (requestPhase === 'urge2') {
+              giveUpRequest();   // しばらく催促してもだめなら諦めて普通に戻る
+            } else if (requestPhase === 'reminder') {
+              requestPhase = 'asking';
+              requestPhaseTimer = 16;
+              setBubble('ask', texts.ask, REQUEST_ICONS[requestType], '');
+              resumeHint();
+            }
+            return;
+          }
+          if (celebrationPhase || pendingPetOutcome) return;
+          // 寝ている間・演出・おまつりの間は、次のおねだりを数えない
+          if (state === 'sleep' || state === 'face' || state === 'poop') return;
+          if (movieActive || faceActive || waterActive || albumOpen || familyOpen || walkChooserOpen) return;
+          if (activeFestival || suddenRunning || dashFinishing || currentSceneId === 'bed') return;
+          if (document.hidden) return;
+          nextRequestIn -= dt;
+          if (nextRequestIn <= 0) {
+            if (canStartRequest()) startRequest();
+            else nextRequestIn = 4;   // 今は言い出せない状況なら、少し待ってまた試す
+          }
+        }
+
+        /* ---------- お水を飲む様子（器が届いて、ぺろぺろ飲む） ---------- */
+        function spawnWaterHearts() {
+          var r = waterCard.getBoundingClientRect();
+          var sr = scene.getBoundingClientRect();
+          spawnSparklesIn(r, sr, 3);
+          for (var i = 0; i < 3; i++) {
+            (function (i) {
+              setTimeout(function () {
+                var h = document.createElement('span');
+                h.className = 'heart';
+                h.innerHTML = HEART_SVG;
+                var size = 15 + Math.random() * 11;
+                h.style.width = size + 'px';
+                h.style.height = size * 0.9 + 'px';
+                h.style.left = (r.left - sr.left + r.width * (0.15 + Math.random() * 0.7)) + 'px';
+                h.style.top = (r.top - sr.top + r.height * 0.08) + 'px';
+                h.style.setProperty('--hx', (Math.random() * 52 - 26) + 'px');
+                h.style.setProperty('--hr', (Math.random() * 26 - 13) + 'deg');
+                fx.appendChild(h);
+                setTimeout(function () { h.remove(); }, 1700);
+              }, i * 150);
+            })(i);
+          }
+        }
+        function drinkWater() {
+          if (waterActive || movieActive || faceActive || albumOpen || familyOpen) return;
+          setWalkChooser(false);
+          waterActive = true;
+          petTracking = false;
+          kuu.classList.remove('petting');
+          pendingOutcome = (requestActive && requestType === 'water')
+            ? claimFulfillment('water')
+            : (requestActive ? { result: 'reminder' } : null);
+          if (state === 'sleep') wake();    // 寝ていたらまず起きる
+          setState('face');                  // その場で止まって待つ（動画と同じ扱い）
+          lastFrontIdx = pickIdx(FRONT_SRCS.length, lastFrontIdx);
+          setImg(FRONT_SRCS[lastFrontIdx], false);
+          // 器がお水ボタンからくうの足元へ、ふわっと弧を描いて届く
+          var btn = document.getElementById('waterBtn');
+          var sr = scene.getBoundingClientRect();
+          var br = btn.getBoundingClientRect();
+          var fromX = br.left - sr.left + br.width / 2;
+          var fromY = br.top - sr.top + br.height / 2;
+          var kr = kuu.getBoundingClientRect();
+          var toX = kr.left - sr.left + kr.width / 2;
+          var toY = kr.top - sr.top + kr.height * 0.74;
+          delivery.innerHTML = BOWL_WATER;
+          delivery.style.transition = 'none';
+          delivery.style.opacity = '0';
+          delivery.style.transform = 'translate(' + fromX + 'px,' + fromY + 'px) scale(0.85)';
+          var start = null;
+          var DUR = 850;
+          function step(now) {
+            if (start === null) start = now;
+            var t = Math.min(1, (now - start) / DUR);
+            var e = 1 - Math.pow(1 - t, 2);
+            var cx = fromX + (toX - fromX) * e;
+            var cy = fromY + (toY - fromY) * e - Math.sin(t * Math.PI) * 46;
+            delivery.style.opacity = t < 0.12 ? String(t / 0.12) : '1';
+            delivery.style.transform = 'translate(' + cx + 'px,' + cy + 'px) scale(' + (0.85 + 0.25 * e) + ')';
+            if (t < 1) { requestAnimationFrame(step); return; }
+            delivery.style.opacity = '0';
+            openWaterCard();
+          }
+          requestAnimationFrame(step);
+        }
+        function openWaterCard() {
+          var a = faceAnchor();
+          waterCard.style.transition = 'none';
+          waterCard.style.left = a.cx + 'px';
+          waterCard.style.top = a.cy + 'px';
+          waterCard.style.width = a.w + 'px';
+          waterCard.style.opacity = '0';
+          void waterCard.offsetWidth;
+          waterCard.style.transition = '';
+          requestAnimationFrame(function () {
+            var targetW = Math.min(a.sr.width * 0.82, 430, a.sr.height * 0.61);
+            waterCard.style.left = (a.sr.width / 2) + 'px';
+            waterCard.style.top = (a.sr.height * 0.46) + 'px';
+            waterCard.style.width = targetW + 'px';
+            waterCard.style.opacity = '1';
+            waterCard.classList.add('show');   // 顔が器へ近づいて、舌がぺろぺろする
+            waterCard.setAttribute('aria-hidden', 'false');
+          });
+          kuu.style.opacity = '0';
+          setTimeout(spawnWaterHearts, 600);
+          setTimeout(spawnWaterHearts, 1700);
+          setTimeout(spawnWaterHearts, 2700);
+          setTimeout(endWaterCard, 3600);   // ぺろぺろ飲み終わるまで
+        }
+        function endWaterCard() {
+          if (!waterActive) return;
+          var a = faceAnchor();
+          waterCard.style.left = a.cx + 'px';
+          waterCard.style.top = a.cy + 'px';
+          waterCard.style.width = a.w + 'px';
+          waterCard.style.opacity = '0';
+          waterCard.classList.remove('show');
+          waterCard.setAttribute('aria-hidden', 'true');
+          kuu.style.opacity = '1';
+          var outcome = pendingOutcome;
+          pendingOutcome = null;
+          setTimeout(function () {
+            waterActive = false;
+            goIdle(1.4, 2.8);                // 元の行動へ戻る
+            handleRequestOutcome(outcome);   // おねだりを叶えたら大喜び、違ったら思い出させる
+            resumeHint();
+          }, 820);
+        }
+        document.getElementById('waterBtn').addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+        document.getElementById('waterBtn').addEventListener('click', function () { drinkWater(); });
+
         function tick(now) {
           if (last === null) last = now;
           // ゆうの切り抜き：歩き出す・寝る・動画や顔の演出・アルバム／家族写真が始まったらそっと消す
           if (yuuActive && (albumOpen || familyOpen || movieActive || faceActive || state === 'sleep' || state === 'walk' || state === 'goto')) hideYuuCard();
           // しばらく操作がなければ、くうのそばの地面にそっと出す
           maybeShowYuu();
+          updateRequestBubble();   // おねだりの吹き出しをくうの頭の上に置く（演出中は隠す）
           // アルバム・家族写真の表示中はくうの通常動作を止める（閉じれば再開）
           if (albumOpen || familyOpen) { last = now; requestAnimationFrame(tick); return; }
           var dt = Math.min(0.05, (now - last) / 1000);
@@ -3835,6 +4563,8 @@
             }
           }
 
+          // おねだりのタイマー（寝ている間・演出の間は数えない）
+          updateRequest(dt);
           // おまつりのタイマー（アルバム・家族写真の間は上の早期リターンで止まる）
           updateFestival(dt);
           // 普段の急なダッシュのタイマーと土煙
@@ -3916,7 +4646,7 @@
             }
             // うんちタイマー：歩いている間だけ進み、切れたら途中で立ち止まる
             // （地面に残っている間と、おまつりの間は数えない）
-            if (!poops.length && !festivalActive && !suddenRunning && currentSceneId !== 'bed') {
+            if (!poops.length && !festivalActive && !suddenRunning && currentSceneId !== 'bed' && !requestActive && !celebrationPhase && !waterActive) {
               poopTimer -= dt;
               if (poopTimer <= 0) doPoopBreak();
             }
@@ -3942,6 +4672,10 @@
               } else if (activeFestival === 'ball') {
                 chaseBall();
                 if (state === 'idle') stateTimer = 0.6;
+              } else if (requestActive || celebrationPhase) {
+                // おねだり中・ありがとうの間は寝ずに、こちらを見たり歩き回ったりする
+                if (Math.random() < 0.45) goFront();
+                else wander();
               } else {
                 var r = Math.random();
                 if (r < 0.2) goSleep();
@@ -3969,7 +4703,7 @@
         requestAnimationFrame(tick);
 
         scene.addEventListener('pointerdown', function (e) {
-          if (faceActive || movieActive) return;   // 顔・動画の演出中は受け付けない
+          if (faceActive || movieActive || waterActive) return;   // 顔・動画・お水の演出中は受け付けない
           if (walkChooserOpen) setWalkChooser(false);   // 行き先えらびが開いていたら閉じる
           if (state === 'sleep') showScene(SCENES[sceneIdx]);
           spawnBloom(e.clientX, e.clientY);  // タップした場所にお花が咲く
@@ -3993,8 +4727,9 @@
 
         kuu.addEventListener('pointerdown', function (e) {
           e.stopPropagation();
-          if (faceActive || movieActive) return;
+          if (faceActive || movieActive || waterActive) return;
           spawnHearts();
+          notePetTap();   // 「なでて」のおねだり中なら、タップでも叶えたことにする
           if (state === 'sleep') wake();
           // 撫で検出の開始（この後のドラッグを追う）
           petTracking = true;
