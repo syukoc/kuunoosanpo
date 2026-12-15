@@ -1585,16 +1585,26 @@
       /* ---------- 飛び出すくうさん（おみやげ8しゅるいコンプリート） ----------
          本物の切り抜きが、開いた箱から画面の手前へ大きく跳び出してくる。
          指の位置で少し傾き（立体みたいに見える）、なでると喜んで揺れる */
+      /* 閉じている間は visibility でも完全に隠す。opacity だけだと、
+         子要素の pointer-events: auto が親の none を上書きして、
+         透明な切り抜き（原寸 660px）が画面全体のタップを吸ってしまう
+         （左下のあかりだけが、その下端より下で反応していた） */
       #popKuu {
         position: fixed;
         inset: 0;
         z-index: 60;
         opacity: 0;
+        visibility: hidden;
         pointer-events: none;
-        transition: opacity 0.5s ease;
+        transition: opacity 0.5s ease, visibility 0s linear 0.5s;
         touch-action: none;
       }
-      #popKuu.open { opacity: 1; pointer-events: auto; }
+      #popKuu.open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transition: opacity 0.5s ease, visibility 0s;
+      }
       .pop-shade {
         position: absolute;
         inset: 0;
@@ -1647,11 +1657,14 @@
         bottom: calc(max(18px, env(safe-area-inset-bottom)) + 9.5%);
         transform: translateX(-50%);
         transform-origin: 50% 92%;
-        pointer-events: auto;
+        pointer-events: none;
         cursor: pointer;
         will-change: transform;
       }
-      #popKuu.open .pop-leap { animation: pop-leap-in 1.05s cubic-bezier(0.22, 0.9, 0.3, 1) 0.12s both; }
+      #popKuu.open .pop-leap {
+        pointer-events: auto;
+        animation: pop-leap-in 1.05s cubic-bezier(0.22, 0.9, 0.3, 1) 0.12s both;
+      }
       @keyframes pop-leap-in {
         0% { transform: translateX(-50%) translateY(34%) scale(0.22) rotate(-5deg); opacity: 0; }
         42% { opacity: 1; }
@@ -1681,6 +1694,8 @@
       }
       #popKuuImg {
         display: block;
+        /* 開く前（layoutPopKuu が幅を決める前）も原寸で広がらないように */
+        width: min(78vw, 430px);
         height: auto;
         pointer-events: none;
         filter: drop-shadow(0 26px 34px rgba(30, 22, 12, 0.38));
@@ -1816,8 +1831,9 @@
         font-size: 19px;
         line-height: 1;
         cursor: pointer;
-        pointer-events: auto;
+        pointer-events: none;
       }
+      #popKuu.open #popClose { pointer-events: auto; }
       .pop-wan {
         position: absolute;
         z-index: 7;
