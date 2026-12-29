@@ -242,6 +242,63 @@
         color: rgba(255, 253, 248, 0.88);
         text-shadow: 0 1px 8px rgba(20, 16, 10, 0.6);
       }
+      /* 29日（月命日・命日）の花束：最初はつぼみ。タップすると黄色→オレンジ→青→赤と咲いて、
+         最後に周りに小さな白いかすみ草が咲き、花束として完成する */
+      #memorial svg { transition: transform 1s ease; transform-origin: 50% 88%; }
+      #memorial.bloomed svg { transform: scale(1.1); }
+      .bq-f1 { color: #efa8c2; }
+      .bq-f2 { color: #fbeed3; }
+      .bq-f3 { color: #f6d98a; }
+      .bq-f4 { color: #f7bfa5; }
+      .bq-f5 { color: #f8c9d8; }
+      #memorial.bloomable .bq-f1 { color: #f6c945; }
+      #memorial.bloomable .bq-f2 { color: #f28c3c; }
+      #memorial.bloomable .bq-f3 { color: #5b8fd6; }
+      #memorial.bloomable .bq-f4 { color: #e0524d; }
+      #memorial.bloomable .bq-f5 { color: #d64550; }
+      .bq-bud, .bq-bud-line, .bq-center, .bq-whites { display: none; }
+      #memorial.bloomable .bq-bud, #memorial.bloomable .bq-bud-line,
+      #memorial.bloomable .bq-center, #memorial.bloomable .bq-whites { display: block; }
+      #memorial.bloomable .bq-f1 .bq-center { fill: #d9822b; }
+      #memorial.bloomable .bq-f2 .bq-center { fill: #fff0b3; }
+      #memorial.bloomable .bq-f3 .bq-center { fill: #ffe9a8; }
+      #memorial.bloomable .bq-f4 .bq-center, #memorial.bloomable .bq-f5 .bq-center { fill: #ffe3a1; }
+      #memorial.bloomable .bq-bud {
+        transform-box: fill-box;
+        transform-origin: 50% 92%;
+      }
+      #memorial.bloomable .bq-flower, #memorial.bloomable .bq-white {
+        opacity: 0;
+        transform: scale(0.15) rotate(-16deg);
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+      #memorial.bloomable .bq-white-stems { opacity: 0; }
+      #memorial.bloomable.bloomed .bq-flower {
+        animation: bq-bloom 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d) both;
+      }
+      #memorial.bloomable.bloomed .bq-white {
+        animation: bq-bloom 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d) both;
+      }
+      #memorial.bloomable.bloomed .bq-bud, #memorial.bloomable.bloomed .bq-bud-line {
+        animation: bq-bud-open 0.5s ease var(--d) both;
+      }
+      #memorial.bloomable.bloomed .bq-white-stems {
+        animation: bq-fade 0.9s ease 1.8s both;
+      }
+      @keyframes bq-bloom {
+        0% { opacity: 0; transform: scale(0.15) rotate(-16deg); }
+        55% { opacity: 1; transform: scale(1.14) rotate(4deg); }
+        100% { opacity: 1; transform: scale(1) rotate(0deg); }
+      }
+      @keyframes bq-bud-open {
+        0% { opacity: 1; transform: scale(1); }
+        100% { opacity: 0; transform: scale(0.35) translateY(4px); }
+      }
+      @keyframes bq-fade {
+        from { opacity: 0; }
+        to { opacity: 0.55; }
+      }
 
       /* ---------- kuu ---------- */
       #kuu {
@@ -2011,6 +2068,10 @@
         .pop-lid-wrap, .pop-items svg { transition-duration: 0.25s; transition-delay: 0s; }
         .pop-text, .pop-hint, .pop-glow, .pop-shadow { transition-duration: 0.25s; transition-delay: 0s; }
         .pop-petal { animation: none; opacity: 0; }
+        #memorial svg { transition-duration: 0.2s; }
+        #memorial.bloomable.bloomed .bq-flower, #memorial.bloomable.bloomed .bq-white,
+        #memorial.bloomable.bloomed .bq-bud, #memorial.bloomable.bloomed .bq-bud-line,
+        #memorial.bloomable.bloomed .bq-white-stems { animation-duration: 0.2s; animation-delay: 0s; }
       }
     </style>
   </head>
@@ -2072,11 +2133,55 @@
           </g>
           <path d="M38 74 C31 73 27 68 26 62 C32 62 37 67 38 74 Z" fill="#8fae7c"/>
           <path d="M46 74 C53 73 57 68 58 62 C52 62 47 67 46 74 Z" fill="#8fae7c"/>
-          <use href="#bqFlower" transform="translate(42 21) scale(1.18)" style="color:#efa8c2"/>
-          <use href="#bqFlower" transform="translate(26 31)" style="color:#fbeed3"/>
-          <use href="#bqFlower" transform="translate(58 31)" style="color:#f6d98a"/>
-          <use href="#bqFlower" transform="translate(34 41) scale(0.85)" style="color:#f7bfa5"/>
-          <use href="#bqFlower" transform="translate(50 41) scale(0.85)" style="color:#f8c9d8"/>
+          <!-- かすみ草（29日だけ。最後に周りで小さく咲く） -->
+          <g class="bq-whites">
+            <g class="bq-white-stems" stroke="#9db38a" stroke-width="1.1" stroke-linecap="round" fill="none">
+              <path d="M42 62 C32 44 22 26 14 17"/>
+              <path d="M42 62 C52 44 62 26 70 17"/>
+              <path d="M42 62 C28 52 17 44 10 35"/>
+              <path d="M42 62 C56 52 67 44 74 35"/>
+              <path d="M42 62 C34 50 25 42 17 52"/>
+              <path d="M42 62 C50 50 59 42 67 52"/>
+              <path d="M42 62 C38 42 33 22 28 9"/>
+              <path d="M42 62 C46 42 51 22 56 9"/>
+            </g>
+            <g fill="#ffffff" stroke="rgba(160, 150, 130, 0.4)" stroke-width="0.6">
+              <g class="bq-white" style="--d:1.95s"><circle cx="14" cy="15" r="2.9"/><circle cx="10.5" cy="19.5" r="2.3"/><circle cx="17.5" cy="19.5" r="2.3"/><circle cx="14" cy="15" r="1" fill="#f6d98a" stroke="none"/></g>
+              <g class="bq-white" style="--d:2.03s"><circle cx="70" cy="15" r="2.9"/><circle cx="66.5" cy="19.5" r="2.3"/><circle cx="73.5" cy="19.5" r="2.3"/><circle cx="70" cy="15" r="1" fill="#f6d98a" stroke="none"/></g>
+              <g class="bq-white" style="--d:2.11s"><circle cx="10" cy="33" r="2.9"/><circle cx="7" cy="37.5" r="2.3"/><circle cx="13.5" cy="37.5" r="2.3"/><circle cx="10" cy="33" r="1" fill="#f6d98a" stroke="none"/></g>
+              <g class="bq-white" style="--d:2.19s"><circle cx="74" cy="33" r="2.9"/><circle cx="70.5" cy="37.5" r="2.3"/><circle cx="77" cy="37.5" r="2.3"/><circle cx="74" cy="33" r="1" fill="#f6d98a" stroke="none"/></g>
+              <g class="bq-white" style="--d:2.27s"><circle cx="17" cy="50" r="2.9"/><circle cx="13.5" cy="54.5" r="2.3"/><circle cx="20.5" cy="54.5" r="2.3"/><circle cx="17" cy="50" r="1" fill="#f6d98a" stroke="none"/></g>
+              <g class="bq-white" style="--d:2.35s"><circle cx="67" cy="50" r="2.9"/><circle cx="63.5" cy="54.5" r="2.3"/><circle cx="70.5" cy="54.5" r="2.3"/><circle cx="67" cy="50" r="1" fill="#f6d98a" stroke="none"/></g>
+              <g class="bq-white" style="--d:2.43s"><circle cx="28" cy="7.5" r="2.9"/><circle cx="24.5" cy="12" r="2.3"/><circle cx="31.5" cy="12" r="2.3"/><circle cx="28" cy="7.5" r="1" fill="#f6d98a" stroke="none"/></g>
+              <g class="bq-white" style="--d:2.51s"><circle cx="56" cy="7.5" r="2.9"/><circle cx="52.5" cy="12" r="2.3"/><circle cx="59.5" cy="12" r="2.3"/><circle cx="56" cy="7.5" r="1" fill="#f6d98a" stroke="none"/></g>
+            </g>
+          </g>
+          <!-- 主役の花：29日は黄色→オレンジ→青→赤（2輪）の順に咲く。それ以外は淡い色の花束 -->
+          <g transform="translate(42 21)"><g class="bq-unit bq-f1" style="--d:0s">
+            <path class="bq-bud" d="M0 -9 C4 -4 5 1 3 5 C1.5 8 -1.5 8 -3 5 C-5 1 -4 -4 0 -9 Z" fill="#8fae7c"/>
+            <path class="bq-bud-line" d="M0 -8 C1 -3 1 2 0 6" fill="none" stroke="#6f8f5c" stroke-width="1.1" stroke-linecap="round"/>
+            <g class="bq-flower"><use href="#bqFlower" transform="scale(1.18)"/><circle class="bq-center" r="3.4"/></g>
+          </g></g>
+          <g transform="translate(26 31)"><g class="bq-unit bq-f2" style="--d:0.45s">
+            <path class="bq-bud" d="M0 -9 C4 -4 5 1 3 5 C1.5 8 -1.5 8 -3 5 C-5 1 -4 -4 0 -9 Z" fill="#8fae7c"/>
+            <path class="bq-bud-line" d="M0 -8 C1 -3 1 2 0 6" fill="none" stroke="#6f8f5c" stroke-width="1.1" stroke-linecap="round"/>
+            <g class="bq-flower"><use href="#bqFlower"/><circle class="bq-center" r="3"/></g>
+          </g></g>
+          <g transform="translate(58 31)"><g class="bq-unit bq-f3" style="--d:0.9s">
+            <path class="bq-bud" d="M0 -9 C4 -4 5 1 3 5 C1.5 8 -1.5 8 -3 5 C-5 1 -4 -4 0 -9 Z" fill="#8fae7c"/>
+            <path class="bq-bud-line" d="M0 -8 C1 -3 1 2 0 6" fill="none" stroke="#6f8f5c" stroke-width="1.1" stroke-linecap="round"/>
+            <g class="bq-flower"><use href="#bqFlower"/><circle class="bq-center" r="3"/></g>
+          </g></g>
+          <g transform="translate(34 41)"><g class="bq-unit bq-f4" style="--d:1.35s">
+            <path class="bq-bud" d="M0 -9 C4 -4 5 1 3 5 C1.5 8 -1.5 8 -3 5 C-5 1 -4 -4 0 -9 Z" fill="#8fae7c"/>
+            <path class="bq-bud-line" d="M0 -8 C1 -3 1 2 0 6" fill="none" stroke="#6f8f5c" stroke-width="1.1" stroke-linecap="round"/>
+            <g class="bq-flower"><use href="#bqFlower" transform="scale(0.85)"/><circle class="bq-center" r="2.6"/></g>
+          </g></g>
+          <g transform="translate(50 41)"><g class="bq-unit bq-f5" style="--d:1.52s">
+            <path class="bq-bud" d="M0 -9 C4 -4 5 1 3 5 C1.5 8 -1.5 8 -3 5 C-5 1 -4 -4 0 -9 Z" fill="#8fae7c"/>
+            <path class="bq-bud-line" d="M0 -8 C1 -3 1 2 0 6" fill="none" stroke="#6f8f5c" stroke-width="1.1" stroke-linecap="round"/>
+            <g class="bq-flower"><use href="#bqFlower" transform="scale(0.85)"/><circle class="bq-center" r="2.6"/></g>
+          </g></g>
           <ellipse cx="34.5" cy="64" rx="7" ry="4.4" transform="rotate(-24 34.5 64)" fill="#eda3ba"/>
           <ellipse cx="49.5" cy="64" rx="7" ry="4.4" transform="rotate(24 49.5 64)" fill="#eda3ba"/>
           <path d="M40.5 67 L37 84 L42 80.5 L47 84 L43.5 67 Z" fill="#e58aa5"/>
@@ -2440,6 +2545,13 @@
             // （このヒント文は後段で DEFAULT_HINT として拾われる）
             document.getElementById('memorial').classList.add('tappable');
             document.getElementById('hint').textContent = 'お誕生日おめでとう。花束をタップしてみてね';
+          } else {
+            // 29日（月命日・命日）：つぼみの花束をタップすると花が順に咲く
+            document.getElementById('memorial').classList.add('tappable', 'bloomable');
+            document.getElementById('memorial').setAttribute('role', 'button');
+            document.getElementById('memorial').setAttribute('tabindex', '0');
+            document.getElementById('memorial').setAttribute('aria-label', '花束をタップすると花が咲きます');
+            document.getElementById('hint').textContent = '花束をタップしてみてね';
           }
         }
 
@@ -4370,10 +4482,22 @@
           openMovieCard(birthdayVideo);
         }
         var memorialEl = document.getElementById('memorial');
+        // 29日の花束：タップで黄色→オレンジ→青→赤→白いかすみ草の順に咲く（咲き終わったら、もう一度タップでまた咲く）
+        var bloomTimer = null;
+        function bloomBouquet() {
+          if (bloomTimer) return;   // 咲いている最中はそのまま見守る
+          memorialEl.classList.remove('bloomed');
+          void memorialEl.offsetWidth;   // アニメーションを最初から流し直す
+          memorialEl.classList.add('bloomed');
+          bloomTimer = setTimeout(function () { bloomTimer = null; }, 3400);
+        }
         memorialEl.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
         memorialEl.addEventListener('click', function () {
-          if (memorialKind !== 'birthday') return;   // 他の記念日は今まで通り表示のみ
-          playBirthday();
+          if (memorialKind === 'birthday') playBirthday();
+          else if (memorialKind === 'monthly' || memorialKind === 'anniv') bloomBouquet();
+        });
+        memorialEl.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); memorialEl.click(); }
         });
 
         eatVideo.addEventListener('ended', endMovie);
